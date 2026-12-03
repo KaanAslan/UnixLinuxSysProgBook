@@ -1367,8 +1367,9 @@ Linux sistemlerinde POSIX standartlarında olmayan bazı açış bayrakları da 
 bayraklarını ileride başka konular içerisinde ele alacağız. Bazılarını henüz görmemiş olsak da açış bayraklarının 
 hepsini aşağıda bir tablo halinde veriyoruz:
 
-.. list-table::
+.. list-table:: ``open`` fonksiyonunun açış bayrakları
    :header-rows: 1
+   :width: 100%
 
    * - Bayrak
      - İşlev
@@ -1392,65 +1393,71 @@ hepsini aşağıda bir tablo halinde veriyoruz:
      - Dosya varsa ve yazma modundaysa içeriği sıfırlanır.
      - POSIX
    * - ``O_APPEND``
-     - Her ``write`` çağrısından önce dosya göstericisini sona taşı; atomik ekleme garantisi verir.
+     - Her ``write()`` çağrısından önce dosya göstericisini sona taşı; atomik ekleme garantisi verir.
      - POSIX
    * - ``O_NONBLOCK``
      - IO işlemlerini bloke etmeyen (non-blocking) modda gerçekleştir.
      - POSIX
    * - ``O_NOCTTY``
-     - Dosya bir terminal aygıtıysa prosesin kontrol terminali (controlling terminal) olarak
-       atanmasını engeller.
+     - Dosya bir terminal aygıtıysa prosesin kontrol terminali (controlling terminal) olarak atanmasını
+       engeller.
      - POSIX
    * - ``O_CLOEXEC``
-     - Dosya betimleyicisine ``FD_CLOEXEC`` bayrağı atar; ``exec`` sonrası betimleyici otomatik
-       kapanır. ``fork`` + ``exec`` yarış koşulunu önler.
+     - Dosya betimleyicisine ``FD_CLOEXEC`` bayrağı atar; ``exec`` sonrası betimleyici otomatik kapanır.
+       ``fork`` + ``exec`` yarış koşulunu önler.
      - POSIX
    * - ``O_CLOFORK``
-     - Dosya betimleyicisine ``FD_CLOFORK`` bayrağı atar; fork sonrası betimleyici otomatik kapanır. 
-       POSIX 2024 ile eklenmiştir. 
+     - Dosya betimleyicisine ``FD_CLOFORK`` bayrağı atar; ``fork`` sonrası betimleyici otomatik kapanır.
+       POSIX 2024 ile eklenmiştir.
      - POSIX
    * - ``O_DSYNC``
-     - Her ``write``, yalnızca veriyi diske flush edene kadar bloke et; meta veri (erişim zamanı vs)
-       beklenmez.
-     - POSIX (2008'den)
+     - Her ``write()``, veri ve veriye erişim için gereken meta veri (ör. dosya uzunluğu) diske flush
+       edilene kadar bloke eder; zaman damgaları gibi gereksiz meta veri beklenmez.
+     - POSIX (SIO)
    * - ``O_SYNC``
-     - Her ``write``, veri ve meta veriyi diske flush edene kadar bloke eder. ``O_DSYNC`` + meta veri
+     - Her ``write()``, veri ve tüm meta veriyi diske flush edene kadar bloke eder. ``O_DSYNC`` + meta veri
        garantisi; ``__O_SYNC | O_DSYNC`` olarak tanımlıdır.
-     - POSIX (2008'den)
+     - POSIX
    * - ``O_RSYNC``
-     - ``read`` çağrıları, bekleyen ``write`` I/O'larının tamamlanmasını bekler. Linux'ta ``O_SYNC``
-       ile eş anlamlı davranır.
-     - POSIX (2008'den)
-   * - ``O_NDELAY``
-     - ``O_NONBLOCK`` ile eş anlamlı; eski BSD uyumluluğu için korunur.
-     - Linux'a Özgü
+     - ``read()`` çağrıları, bekleyen ``write()`` IO'larının tamamlanmasını bekler. Linux'ta ``O_SYNC`` ile
+       eş anlamlı davranır.
+     - POSIX (SIO)
    * - ``O_DIRECTORY``
-     - Yol ifadesi bir dizin dosyası belirtmiyorsa ``ENOTDIR`` döndür; yalnızca dizin dosyalarını
-       açmak için kullanılır.
-     - Linux'a Özgü
+     - Yol ifadesi bir dizin dosyası belirtmiyorsa ``ENOTDIR`` döndür; yalnızca dizin dosyalarını açmak için
+       kullanılır.
+     - POSIX
    * - ``O_NOFOLLOW``
-     - Yol ifadesinin son bileşeni sembolik bağsa (symlink) ``ELOOP`` döndürür. Sembolik bağın
-       izlenmesini engeller.
+     - Yol ifadesinin son bileşeni sembolik bağsa (symlink) ``ELOOP`` döndürür. Sembolik bağın izlenmesini
+       engeller.
+     - POSIX
+   * - ``O_NDELAY``
+     - ``O_NONBLOCK`` ile eş anlamlı; eski System V uyumluluğu için korunur.
+     - Linux'a Özgü
+   * - ``O_DIRECT``
+     - Sayfa önbelleğini atlayarak doğrudan aygıtla DMA ile IO yap. Tampon adresi, dosya offset'i ve uzunluk
+       mantıksal blok boyutuna hizalı olmalıdır (aksi halde ``EINVAL``); hizalama ``statx()``
+       ``STATX_DIOALIGN`` ile öğrenilebilir. Kalıcılık garantisi vermez; bunun için ``O_DSYNC``/``fsync()``
+       gerekir. Desteklemeyen dosya sistemlerinde ``open()`` ``EINVAL`` ile başarısız olur.
      - Linux'a Özgü
    * - ``O_NOATIME``
-     - ``read`` çağrılarında inode'un ``atime`` (erişim zamanı) alanı güncellenmez. Yedekleme ve
-       dizin dosyası tarama araçlarında kullanılır.
+     - ``read()`` çağrılarında inode'un atime (erişim zamanı) alanı güncellenmez. Yedekleme ve dizin dosyası
+       tarama araçlarında kullanılır.
      - Linux'a Özgü
    * - ``O_PATH``
-     - Dosya içeriğine değil yalnızca dosya sistemi konumuna referans için fd aç. Okuma/yazma
-       yapılamaz; ``at``'li fonksiyonlar için kullanılır.
+     - Dosya içeriğine değil yalnızca dosya sistemi konumuna referans için fd aç. Okuma/yazma yapılamaz;
+       at'li fonksiyonlar için kullanılır.
      - Linux'a Özgü
    * - ``O_TMPFILE``
-     - İsimsiz geçici bir dosya oluştur; fd kapanınca dosya otomatik silinir. ``linkat`` ile kalıcı
-       hale getirilebilir.
+     - İsimsiz geçici bir dosya oluştur; fd kapanınca dosya otomatik silinir. ``linkat()`` ile kalıcı hale
+       getirilebilir.
      - Linux'a Özgü
    * - ``O_LARGEFILE``
-     - 32-bit sistemlerde 2 GB'ı aşan dosyaların açılmasına izin ver. 64-bit sistemlerde örtük
-       olarak etkindir.
+     - 32-bit sistemlerde 2 GB'ı aşan dosyaların açılmasına izin ver. 64-bit sistemlerde örtük olarak
+       etkindir.
      - Linux'a Özgü
    * - ``O_ASYNC``
-     - Dosya üzerinde IO hazır olduğunda ``SIGIO`` sinyali gönder (sinyal güdümlü G/Ç). ``fcntl``
-       ile de ayarlanabilir.
+     - Dosya üzerinde IO hazır olduğunda ``SIGIO`` sinyali gönder (sinyal güdümlü IO). ``fcntl()``
+       ``F_SETFL`` ile de ayarlanabilir.
      - Linux'a Özgü
 
 Yukarıda da belirttiğimiz gibi erişim hakları ``open`` fonksiyonu tarafından (yani ``open`` fonksiyonunun

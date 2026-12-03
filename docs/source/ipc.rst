@@ -3446,63 +3446,6 @@ Görüldüğü gibi *msg-prog2* kuyruktan mesajları sırasıyla değil, önceli
        exit(EXIT_FAILURE);
    }
 
-Mesaj Kuyruklarıyla İstemci-Sunucu Haberleşmesi
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Şimdi mesaj kuyrukları kullanılarak istemci-sunucu tarzı bir haberleşme yapmak isteyelim. Mesajların tür 
-değerlerinden en çok istemci-sunucu tarzı haberleşmelerde faydalanılmaktadır. Bu haberleşmede istemcilerin
-sunucudan istekte bulunması için tek bir mesaj kuyruğu yeterlidir. Benzer biçimde sunucunun da istemcilere
-yanıtı geri döndürmesi için toplamda tek bir mesaj kuyruğu yeterlidir. (Anımsanacağı isimli borularda, sunucu
-yanıtları iletirken mecburen her istemci için ayrı bir isimli boru kullanıyordu.) Haberleşme şöyle 
-gerçekleştirilebilir:
-
-- İstemci programlar kendi proses ID'lerini mesaj tür bilgisi olarak kullanıp mesajı önceden belirlenmiş mesaj
-  kuyruğuna gönderir. Bu mesaj kuyruğuna *sunucu mesaj kuyruğu* diyelim.
-
-- Sunucu program sunucu mesaj kuyruğundan sıradaki mesajı okur. (``msgrcv`` fonksiyonunun dördüncü parametresi
-  ``0`` olarak girilirse kuyruktan sıradaki mesajlar okunmaktadır.) Bunun hangi istemciden geldiğini anlar. İşlemi
-  yapar, işlemin sonucunu *istemci mesaj kuyruğu* diye isimlendirdiğimiz mesaj kuyruğuna bir mesaj olarak
-  yollar. Ancak yolladığı mesajın tür değeri istemcinin proses ID değeridir.
-
-- Mesajı gönderen istemci program, istemci mesaj kuyruğundan kendi proses ID'sini mesaj tür değeri olarak kullanıp  
-  ``msgrcv`` fonksiyonuyla yanıtı elde eder.
-
-Burada da görüldüğü gibi istemci programların hepsi ortak bir mesaj kuyruğundan sunucu yanıtlarını
-alabilmektedir. Eğer mesaj kuyruğunun böyle bir tür değeri olmasaydı ve mesaj kuyruğundan belli bir tür
-değerine ilişkin mesaj okunamasaydı bu durum mümkün olamazdı.
-
-Peki klasik Sistem V (XSI) mesaj kuyruklarıyla istemci-sunucu tarzı haberleşme programı yazılırken tek bir mesaj kuyruğu 
-kullanılabilir mi?  Örneğin bu durumda istemciler yine kendi proses ID'lerini mesaj tür değeri yaparak
-kuyruğa sunucu için mesaj bırakır. Sunucu da mesajı işledikten sonra bu kez yanıtı ilgili prosesin ID'sini
-mesaj tür bilgisi yaparak aynı kuyruğa yazar. İstemci de kuyruktan kendi mesaj tür bilgisiyle okuma yapabilir.
-Ancak tek bir kuyruğun kullanılması aslında iyi bir yöntem değildir. Bu durum haberleşmeyi çok kırılgan hale
-getirmektedir. Şöyle ki:
-
-- Bu durum *kilitlenme (deadlock)* denilen soruna kolaylıkla yol açabilmektedir. Mesaj kuyruklarının bir
-  mesaj kapasitesi vardır. Kuyruk dolduğunda blokeli yazmalarda kuyruğa mesaj yazacak taraf bloke olmaktadır. Bu
-  senaryoda sunucu bir istemcinin isteğini karşılamak için mesaj kuyruğuna yanıt mesajını yazacağı zaman diğer
-  istemciler istek yaparak mesaj kuyruğunu doldurmuş olabilir. Bu durumda ne istemciler ne de sunucu kuyruğa 
-  mesaj yazabilir. İşte bu tipik bir *kilitlenme (deadlock)* durumudur.
-
-- Bu modelde istemci ilk kez sunucuya kendi proses ID'si ile mesaj gönderirken aynı proses ID ile kuyruktan
-  mesaj almaya çalışacağı için kendi yazdığı mesajı da alabilir. Tabii bunu engellemenin çeşitli yolları da
-  vardır. Örneğin böylesi bir durumda sunucu elde ettiği proses ID'nin başına bir bilgi ekleyebilir. İstemci
-  de okumasını buna göre yapabilir. Ancak bu çözüm de meşgul bir döngü oluşturabilmektedir.
-
-- Bu model, kilitlenme durumu aşılsa bile yavaşlık oluşturacaktır. Çünkü kuyrukların bir mesaj kapasitesi vardır. 
-  Bu kapasite dolduğunda blokeler haberleşmeyi yavaşlatacaktır.
-
-İlk açıkladığımız, iki kuyruklu model her ne kadar *kilitlenmeye daha dirençliyse de* yine kırılgan bir yapı
-oluşmaktadır. Şöyle ki, belli bir istemci kuyruktan bilgi okumazsa (kasten bunu yapabilir ama istemci programı
-da biz yazıyorsak bunu kasten yapmayız) kuyruk dolabilir yine bir kilitlenme oluşabilir. Tabii istemci program
-neden kuyruktan mesaj okumayacaktır? İstemci program da bizim tarafımızdan yazıldığına göre genellikle böyle
-bir durum söz konusu olmaz. Ancak istemci programların başka yerlerinde yanlış bir teknik kullanılması
-nedeniyle bir bloke oluşsa onlar mesajlarını kuyruktan alamayabilirler. Bu durum diğer istemcileri olumsuz
-etkileyebilir.
-
-O halde mesaj kuyruklarıyla istemci-sunucu haberleşme daha sağlam bir biçimde yapılacaksa yine her istemci
-için ayrı bir mesaj kuyruğunun oluşturulması yoluna gidilebilir.
-
 0 Byte'lık Mesajlar
 ~~~~~~~~~~~~~~~~~~~
 
@@ -3633,6 +3576,63 @@ fonksiyonundan ``0`` ile geri dönüldüğünde mesaj döngüsünü sonlandırab
        perror(msg);
        exit(EXIT_FAILURE);
    }
+
+Mesaj Kuyruklarıyla İstemci-Sunucu Haberleşmesi
+-----------------------------------------------
+
+Şimdi mesaj kuyrukları kullanılarak istemci-sunucu tarzı bir haberleşme yapmak isteyelim. Mesajların tür 
+değerlerinden en çok istemci-sunucu tarzı haberleşmelerde faydalanılmaktadır. Bu haberleşmede istemcilerin
+sunucudan istekte bulunması için tek bir mesaj kuyruğu yeterlidir. Benzer biçimde sunucunun da istemcilere
+yanıtı geri döndürmesi için toplamda tek bir mesaj kuyruğu yeterlidir. (Anımsanacağı isimli borularda, sunucu
+yanıtları iletirken mecburen her istemci için ayrı bir isimli boru kullanıyordu.) Haberleşme şöyle 
+gerçekleştirilebilir:
+
+- İstemci programlar kendi proses ID'lerini mesaj tür bilgisi olarak kullanıp mesajı önceden belirlenmiş mesaj
+  kuyruğuna gönderir. Bu mesaj kuyruğuna *sunucu mesaj kuyruğu* diyelim.
+
+- Sunucu program sunucu mesaj kuyruğundan sıradaki mesajı okur. (``msgrcv`` fonksiyonunun dördüncü parametresi
+  ``0`` olarak girilirse kuyruktan sıradaki mesajlar okunmaktadır.) Bunun hangi istemciden geldiğini anlar. İşlemi
+  yapar, işlemin sonucunu *istemci mesaj kuyruğu* diye isimlendirdiğimiz mesaj kuyruğuna bir mesaj olarak
+  yollar. Ancak yolladığı mesajın tür değeri istemcinin proses ID değeridir.
+
+- Mesajı gönderen istemci program, istemci mesaj kuyruğundan kendi proses ID'sini mesaj tür değeri olarak kullanıp  
+  ``msgrcv`` fonksiyonuyla yanıtı elde eder.
+
+Burada da görüldüğü gibi istemci programların hepsi ortak bir mesaj kuyruğundan sunucu yanıtlarını
+alabilmektedir. Eğer mesaj kuyruğunun böyle bir tür değeri olmasaydı ve mesaj kuyruğundan belli bir tür
+değerine ilişkin mesaj okunamasaydı bu durum mümkün olamazdı.
+
+Peki klasik Sistem V (XSI) mesaj kuyruklarıyla istemci-sunucu tarzı haberleşme programı yazılırken tek bir mesaj kuyruğu 
+kullanılabilir mi?  Örneğin bu durumda istemciler yine kendi proses ID'lerini mesaj tür değeri yaparak
+kuyruğa sunucu için mesaj bırakır. Sunucu da mesajı işledikten sonra bu kez yanıtı ilgili prosesin ID'sini
+mesaj tür bilgisi yaparak aynı kuyruğa yazar. İstemci de kuyruktan kendi mesaj tür bilgisiyle okuma yapabilir.
+Ancak tek bir kuyruğun kullanılması aslında iyi bir yöntem değildir. Bu durum haberleşmeyi çok kırılgan hale
+getirmektedir. Şöyle ki:
+
+- Bu durum *kilitlenme (deadlock)* denilen soruna kolaylıkla yol açabilmektedir. Mesaj kuyruklarının bir
+  mesaj kapasitesi vardır. Kuyruk dolduğunda blokeli yazmalarda kuyruğa mesaj yazacak taraf bloke olmaktadır. Bu
+  senaryoda sunucu bir istemcinin isteğini karşılamak için mesaj kuyruğuna yanıt mesajını yazacağı zaman diğer
+  istemciler istek yaparak mesaj kuyruğunu doldurmuş olabilir. Bu durumda ne istemciler ne de sunucu kuyruğa 
+  mesaj yazabilir. İşte bu tipik bir *kilitlenme (deadlock)* durumudur.
+
+- Bu modelde istemci ilk kez sunucuya kendi proses ID'si ile mesaj gönderirken aynı proses ID ile kuyruktan
+  mesaj almaya çalışacağı için kendi yazdığı mesajı da alabilir. Tabii bunu engellemenin çeşitli yolları da
+  vardır. Örneğin böylesi bir durumda sunucu elde ettiği proses ID'nin başına bir bilgi ekleyebilir. İstemci
+  de okumasını buna göre yapabilir. Ancak bu çözüm de meşgul bir döngü oluşturabilmektedir.
+
+- Bu model, kilitlenme durumu aşılsa bile yavaşlık oluşturacaktır. Çünkü kuyrukların bir mesaj kapasitesi vardır. 
+  Bu kapasite dolduğunda blokeler haberleşmeyi yavaşlatacaktır.
+
+İlk açıkladığımız, iki kuyruklu model her ne kadar *kilitlenmeye daha dirençliyse de* yine kırılgan bir yapı
+oluşmaktadır. Şöyle ki, belli bir istemci kuyruktan bilgi okumazsa (kasten bunu yapabilir ama istemci programı
+da biz yazıyorsak bunu kasten yapmayız) kuyruk dolabilir yine bir kilitlenme oluşabilir. Tabii istemci program
+neden kuyruktan mesaj okumayacaktır? İstemci program da bizim tarafımızdan yazıldığına göre genellikle böyle
+bir durum söz konusu olmaz. Ancak istemci programların başka yerlerinde yanlış bir teknik kullanılması
+nedeniyle bir bloke oluşsa onlar mesajlarını kuyruktan alamayabilirler. Bu durum diğer istemcileri olumsuz
+etkileyebilir.
+
+O halde mesaj kuyruklarıyla istemci-sunucu haberleşme daha sağlam bir biçimde yapılacaksa yine her istemci
+için ayrı bir mesaj kuyruğunun oluşturulması yoluna gidilebilir.
 
 ``ftok`` Fonksiyonu
 -------------------
@@ -3831,12 +3831,12 @@ Mesaj Kuyruklarının Kapasite Limitleri
 --------------------------------------
 
 Mesaj kuyrukları üzerinde sisteme özgü bir biçimde kapasite limitleri uygulanabilmektedir. POSIX standartları 
-bu kapasite limitleri konusunda bir açıklama yapmamıştır. Ancak Linux sistemlerinde çekirdek mesaj kuyrukları 
-için üç kapasite limiti belirlemektedir:
+bu kapasite limitleri konusunda bir açıklama yapmamıştır. Ancak Linux çekirdeği mesaj kuyrukları için üç kapasite 
+limiti belirlemektedir:
 
-1) ``MSGMAX`` Limiti: Bu limit bir mesaj kuyruğuna yazılabilecek mesajın, tür değeri haricindeki 
+| **1.** ``MSGMAX`` Limiti: Bu limit bir mesaj kuyruğuna yazılabilecek mesajın, tür değeri haricindeki 
    kısmının maksimum byte uzunluğudur. Herhangi bir proses, bu değerden fazla uzunluğa sahip bir mesajı
-   kuyruğa yerleştirememektedir. Linux sistemlerinde bu değer varsayılan olarak şimdilik 8192'dir. Bu değer
+   kuyruğa yerleştirememektedir. Linux sistemlerinde bu değer varsayılan olarak şimdilik ``8192``'dir. Bu değer
    *proc* dosya sisteminde ``/proc/sys/kernel/msgmax`` dosyasında belirtilmektedir:
 
    .. code-block:: console
@@ -3853,14 +3853,14 @@ için üç kapasite limiti belirlemektedir:
       [sudo] kaan için parola:
       16384
 
-2) ``MSGMNI`` (Maximum Number of ID): Bu limit tüm sistemde yaratılacak farklı mesaj kuyruklarının maksimum
+| **2.** ``MSGMNI`` (Maximum Number of ID): Bu limit tüm sistemde yaratılacak farklı mesaj kuyruklarının maksimum
    sayısını belirtmektedir. Bu sayı ``/proc/sys/kernel/msgmni`` dosyasından elde edilebilir. Linux
-   sistemlerinde bu değer varsayılan durumda şimdilik 32000'dir. Bu değer de benzer biçimde değiştirilebilmektedir.
+   sistemlerinde bu değer varsayılan durumda şimdilik ``32000``'dir. Bu değer de benzer biçimde değiştirilebilmektedir.
 
-3) ``MSGMNB`` (Maximum Number of Bytes): Bu değer bir mesaj kuyruğundaki mesajın tür değeri dışındaki tüm
-   mesajlarının toplam maximum byte sayısıdır. ``msgsnd`` fonksiyonu bu değer aşıldığında blokeli işlemlerde
-   bloke olur. Bu değer ``/proc/sys/kernel/msgmnb`` dosyasından elde edilebilir. Linux sistemlerinde bu değer
-   varsayılan durumda şimdilik 16384'tür. Yani ``msgsnd`` fonksiyonu bu değer aşıldığında bloke olur.
+| **3.** ``MSGMNB`` (Maximum Number of Bytes): Bu değer bir mesaj kuyruğundaki tüm mesajların toplam maximum 
+   byte sayısını belirtmektedir. Bu byte sayısına mesajların tür değerler dahil değildir. ``msgsnd`` fonksiyonu bu değer 
+   aşıldığında blokeli işlemlerde bloke olur. Bu değer ``/proc/sys/kernel/msgmnb`` dosyasından elde edilebilir. Linux 
+   sistemlerinde bu değer varsayılan durumda şimdilik ``16384``'tür. Yani ``msgsnd`` fonksiyonu bu değer aşıldığında bloke olur.
 
 Buradaki limit değerler çekirdek parametreleriyle ya da çekirdek derlenirken konfigürasyon parametreleriyle
 değiştirilebilmektedir.
@@ -4003,11 +4003,8 @@ ve ``cgid`` değerleri değiştirilememektedir.
 
 Fonksiyon başarı durumunda ``0`` değeri ile başarısızlık durumunda ``-1`` değeri ile geri dönmektedir.
 
-msgctl Fonksiyonu: IPC_STAT, IPC_SET ve IPC_RMID
-================================================
-
 IPC_STAT ile Mesaj Kuyruğu Bilgilerinin Elde Edilmesi
------------------------------------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``msgctl`` fonksiyonunun ikinci parametresi ``IPC_STAT`` geçilirse bu durumda mesaj kuyruğu bilgileri elde
 edilerek ``msqid_ds`` yapı nesnesinin içine yerleştirilmektedir. Örneğin:
@@ -4015,7 +4012,7 @@ edilerek ``msqid_ds`` yapı nesnesinin içine yerleştirilmektedir. Örneğin:
 .. code-block:: c
 
    struct msqid_ds msginfo;
-   ...
+   /* ... */
 
    if (msgctl(msgid, IPC_STAT, &msginfo) == -1)
        exit_sys("msgctl");
@@ -4023,7 +4020,7 @@ edilerek ``msqid_ds`` yapı nesnesinin içine yerleştirilmektedir. Örneğin:
 Aşağıda bir mesaj kuyruğu yaratılıp (ya da açılıp) içerisine iki mesaj yerleştirilmiş sonra da ``msgctl``
 fonksiyonu ile ``IPC_STAT`` parametresi kullanılarak mesaj kuyruğu bilgileri elde edilmiştir.
 
-Programı çalıştırdığımızda yeni yaratılıyorsa şunları göreceğiz:
+Programı çalıştırdığımızda mesaj kuyruğu yeni yaratılmışsa şunları görürüz:
 
 .. code-block:: console
 
@@ -4042,8 +4039,9 @@ Aslında bu bilgileri biz "*ipcs -q*" komutuyla da elde edebilirdik:
    key        msqid      owner      perms      used-bytes   messages
    0x41020002 3          kaan       644        8            2
 
+``msgctl.c``
+
 .. code-block:: c
-   :caption: msgctl.c
 
    #include <stdio.h>
    #include <stdlib.h>
@@ -4102,23 +4100,20 @@ Aslında bu bilgileri biz "*ipcs -q*" komutuyla da elde edebilirdik:
    }
 
 IPC_SET ile Mesaj Kuyruğu Değerlerinin Değiştirilmesi
------------------------------------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``msgctl`` fonksiyonunun ikinci parametresi ``IPC_SET`` olarak girilirse bu durumda mesaj kuyruğuna ilişkin
 bazı değerler set edilebilmektedir. Ancak bu durumda ``msqid_ds`` yapısının tüm elemanları değil yalnızca
 aşağıda belirtilen elemanları değiştirilmektedir:
 
-- ``msg_perm.uid``
-
-- ``msg_perm.gid``
-
-- ``msg_perm.mode``
-
-- ``msg_qbytes``
+| ``msg_perm.uid``
+| ``msg_perm.gid``
+| ``msg_perm.mode``
+| ``msg_qbytes``
 
 ``IPC_SET`` işleminin yapılabilmesi için fonksiyonu çağıran prosesin etkin kullanıcı ID'sinin mesaj kuyruğunda
 belirtilen ``msg_perm.uid`` ya da ``msg_perm.cuid`` değerine eşit olması ya da prosesin uygun önceliğe sahip
-olması (örneğin root) gerekmektedir. ``IPC_SET`` işlemi yapılırken ``msqid_ds`` yapısının diğer elemanları
+olması (örneğin *root* olması) gerekmektedir. ``IPC_SET`` işlemi yapılırken ``msqid_ds`` yapısının diğer elemanları
 zaten dikkate alınmamaktadır. Yani diğer elemanlarda geçersiz değerlerin olması önemli değildir. Tabii
 programcı yalnızca belli bir değeri değiştirecekse önce ``IPC_STAT`` yapıp ondan sonra ``IPC_SET``
 uygulamalıdır. Çünkü ``IPC_SET`` yukarıdaki elemanların hepsini değiştirmektedir. ``msqid_ds`` yapısının
@@ -4127,7 +4122,7 @@ yapılabilmektedir.
 
 Aşağıdaki örnekte mesaj kuyruğuna ilişkin durum bilgisi ``IPC_STAT`` parametresiyle elde edilip ``IPC_SET``
 parametresiyle kuyruğun ``msg_qbytes`` elemanı değiştirilmiştir. Ancak bunun yapılabilmesi için programın
-``sudo`` ile çalıştırılması gerekir.
+*sudo* ile çalıştırılması gerekir.
 
 .. code-block:: c
 
@@ -4181,7 +4176,7 @@ parametresiyle kuyruğun ``msg_qbytes`` elemanı değiştirilmiştir. Ancak bunu
    }
 
 IPC_RMID ile Mesaj Kuyruğunun Silinmesi
----------------------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Mesaj kuyruğunu silmek için ``msgctl`` fonksiyonu ``IPC_RMID`` parametresiyle çağrılmalıdır. Mesaj kuyruğunun
 bu biçimde silinebilmesi için prosesin uygun önceliğe sahip olması (örneğin root olması) ya da prosesin etkin
