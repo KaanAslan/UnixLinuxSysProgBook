@@ -1629,11 +1629,11 @@ ya da örneğin:
 POSIX Mesaj Kuyrukları 
 ======================
 
-Daha önceden de belirttiğimiz gibi klasik Sistem V (XSI) IPC nesnelerinin 1990'lı yıllarda alternatif yeni
-biçimleri oluşturulmuştur. Bunlara halk arasında *POSIX IPC nesneleri* denilmektedir. Bu nesneler sonradan
-UNIX/Linux dünyasına katıldığı için belli bir süre taşınabilirlik problemlerine sahipti. POSIX IPC
-fonksiyonları Linux sistemlerine geç bir biçimde 2.4 ve 2.6'lı versiyonlarda eklenmiştir. Aşağıda POSIX IPC
-nesnelerinin Linux çekirdeğine ve *glibc* kütüphanesine eklendikleri versiyon numaralarını veriyoruz:
+Daha önceden de belirttiğimiz gibi, 1990'lı yılların ortalarında klasik Sistem V (XSI) IPC nesnelerinin alternatif yeni
+biçimleri oluşturulmuştur. Bunlara UNIX/Linux dünyasında *POSIX IPC nesneleri* denilmektedir. Bu nesneler sonradan
+UNIX/Linux dünyasına katıldığı için ilk zamanlar taşınabilirlik problemlerine sahipti. Ancak zaman içerisinde pek bu taşınabilirlik 
+sorunu büyük ölçüde ortadan kalkmıştır. POSIX IPC fonksiyonları Linux sistemlerine gecikmeli olarak 2.4 ve 2.6'lı versiyonlarda 
+eklenmiştir. Aşağıda POSIX IPC nesnelerinin Linux çekirdeğine ve *glibc* kütüphanesine eklendikleri versiyon numaralarını veriyoruz:
 
 .. list-table:: POSIX IPC nesnelerinin Linux çekirdeğine ve glibc kütüphanesine eklendiği versiyonlar
    :header-rows: 1
@@ -1653,39 +1653,36 @@ nesnelerinin Linux çekirdeğine ve *glibc* kütüphanesine eklendikleri versiyo
      - 2.6.6
      - 2.3.4
 
-Ancak artık bu nesneler de yaygın tüm UNIX/Linux sistemlerinde bulunmaktadır.
-
 POSIX IPC mekanizmasının klasik Sistem V (XSI) IPC mekanizmasından en önemli farklılıklarından biri IPC
 nesnesinin belirlenmesi için bir anahtarın değil doğrudan bir dosya isminin kullanılmasıdır. Yani adeta isimli
 borularda olduğu gibi iki proses bir dosya isminde anlaşmaktadır. POSIX IPC nesneleri birer dosya ismiyle
 temsil edilmiş olsa da bu isimler bir dizin girişi biçiminde bulundurulmamaktadır. POSIX standartlarına göre
-POSIX IPC nesnelerine ilişkin dosya isimleri *kök dizinde bir isim* belirtmelidir. Örneğin
-``/my_message_queue`` gibi. Ancak POSIX standartları eğer işletim sistemi izin verirse giriş isimlerinin kök
-dizin yerine herhangi bir dizinde de oluşturulabileceğini belirtmektedir. Yani programcı eğer ilgili işletim
-sistemi kabul ediyorsa buradaki giriş ismini kök dizin yerine bir dizinde bir giriş ismi gibi de verebilir.
-Ancak taşınabilir programların bu isimleri kök dizinde belirtmesi gerekmektedir. Linux'ta POSIX IPC
-nesnelerinin isimleri kök dizinde belirtilmek zorundadır. Her ne kadar isimlerin bile çakışması mümkün olsa da
-bu olasılık sayısal anahtarların çakışmasından çok daha düşüktür.
+POSIX IPC nesnelerine ilişkin dosya isimleri *kök dizinde bir isim* belirtmelidir. Örneğin ``/my_message_queue`` 
+gibi. Ancak POSIX standartları "eğer işletim sistemi izin verirse giriş isimlerinin kök dizin yerine herhangi 
+bir dizinde de oluşturulabileceğini" söylemektedir. Yani programcı eğer ilgili işletim sistemi kabul ediyorsa 
+buradaki giriş ismini kök dizin yerine bir dizinde bir giriş ismi gibi de verebilir. Ancak taşınabilir programların 
+bu isimleri kök dizinde belirtmesi gerekmektedir. Linux'ta POSIX IPC nesnelerinin isimleri kök dizinde belirtilmek 
+zorundadır. Her ne kadar isimlerin bile çakışması mümkün olsa da bu olasılık sayısal anahtarların çakışmasından 
+çok daha düşüktür.
 
-POSIX IPC mekanizmasının Sistem V (XSI) IPC mekanizmasından diğer önemli farklılığı POSIX IPC mekanizmasının
-*dosya işlemlerine* benzetilmesidir. Yani bu işlemler adeta dosya işlemleri gibi ele alınmaktadır. Örneğin
-klasik Sistem V (XSI) mesaj kuyruğunu birisi ``msgctl`` fonksiyonu ile sildiğinde o anda bu kuyruk üzerinde
+POSIX IPC nesnelerinin Sistem V (XSI) IPC nesnelerinden diğer önemli farklılığı POSIX IPC nesnelerinin çeşitli 
+bakımlardan dosyalara benzetilmiş olmasıdır. Yani POSIX IPC nesneleri üzerindeki işlemler çeşitli bakımlardan dosya işlemlerine 
+benzemektedir. Örneğin klasik Sistem V (XSI) mesaj kuyruğunu birisi ``msgctl`` fonksiyonu ile sildiğinde o anda bu kuyruk üzerinde
 işlem yapan fonksiyonlar başarısızlıkla geri dönerler. Ancak POSIX mesaj kuyruklarında birisi dışarıdan bu
-mesaj kuyruğunu silse bile, son proses bu mesaj kuyruğunu kapatmadan gerçek silme yapılmamaktadır. Bu durum
-adeta dosya silmedeki ``unlink``/``remove`` fonksiyonlarına benzemektedir.
+mesaj kuyruğunu silse bile, dosyalarda olduğu gibi son proses bu mesaj kuyruğunu kapatmadan gerçek silme yapılmamaktadır. 
 
 Hem klasik Sistem V (XSI) hem de POSIX IPC nesneleri silinene kadar ya da reboot işlemine kadar hayatta
-kalmaktadır (kernel persistent). Bu bakımdan bu iki nesne grubu birbirine benzemektedir.
+kalmaktadır (kernel persistent). Bu iki nesne grubu ömür bakımından birbirine benzemektedir.
 
 Klasik Sistem V (XSI) ve POSIX IPC mekanizmasını yöneten fonksiyonlarda da arayüz bakımından bazı farklılıklar
 vardır. POSIX IPC fonksiyonlarının isimlendirme tarzları da farklıdır. Örneğin mesaj kuyruklarını yaratmak
 için klasik Sistem V (XSI) mesaj kuyruklarında ``msgget`` fonksiyonu kullanılırken POSIX mesaj kuyruklarında
-``mq_open`` fonksiyonu kullanılmaktadır. Tabii isimlendirme ve genel kullanım POSIX IPC nesnelerinin arasında
-tutarlı bir biçimde oluşturulmuştur.
+``mq_open`` fonksiyonu kullanılmaktadır. Tabii isimlendirme ve genel kullanım bakımından POSIX IPC nesnelerinin 
+kendi aralarında tutarlılık gözetilmiştir.
 
 POSIX IPC nesneleri, POSIX'in *Realtime Extension* ekleriyle standartlara dahil edilmiştir. Eskiden POSIX IPC
 fonksiyonları *librt* isimli ayrı bir kütüphane içerisinde buluyordu ve onları kullanan programların ``-lrt``
-seçeneği ile derlenmesi gerekiyordu. *glibc* 2.34 versiyonu ile birlikte bu *librt* kütüphanesi ana *libc*
+seçeneği ile derlenmesi (bağlanması) gerekiyordu. *glibc* 2.34 versiyonu ile birlikte bu *librt* kütüphanesi ana *libc*
 kütüphanesinin içerisine taşındı. Yani artık bu fonksiyonları kullanan programların derlenmesinde ``-lrt``
 seçeneğinin kullanılmasına gerek kalmamaktadır. Aynı durum thread kütüphanesinde ve diğer bazı kütüphanelerde
 de söz konusudur.
