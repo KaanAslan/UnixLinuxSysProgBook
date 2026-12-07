@@ -3,40 +3,26 @@
 ====================
 
 Bu bölümde önemli bir proseslerarası haberleşme yöntemi olan *mesaj kuyrukları (message queues)* üzerinde duracağız.
-Bölümün başında önce UNIX/Linux sistemlerinin *IPC nesnelerine* genel olarak değineceğiz, sonra *Sistem V (XSI)* ve *POSIX* 
-mesaj kuyruklarını ele alacağız.
 
-Haberleşmeler biçimsel olarak *stream tabanlı* ve *paket tabanlı* olmak üzere ikiye ayrılmaktadır. Stream 
-tabanlı haberleşme hakkında açıklamalar yapmıştık. Anımsayacağınız gibi stream tabanlı haberleşme denildiğinde 
-yazan tarafın tek bir hamlede (örneğin tek bir ``write`` ile) yazdığını okuyan tarafın tek hamlede (tek bir read ile) 
-okumasının zorunlu olmadığı kastediliyordu. Örneğin bir proses tek hamlede haberleşme kanalına ``100`` byte göndermiş 
-olabilir. Stream tabanlı haberleşmede okuma yapan taraf bu ``100`` byte'ı tek hamlede değil birden fazla okuma 
-yaparak elde edebilir. Yani stream tabanlı haberleşmede okuyan taraf haberleşme kanalından istediği kadar byte 
-okuyabilmektedir. 
+Mesaj Kuyruğu Nedir?
+====================
 
-Paket tabanlı haberleşmelerde ise gönderen taraf bir grup byte'ı paket adı altında tek hamlede gönderir. Okuyan 
-taraf bunu tek hamlede okumak zorundadır. Örneğin yazan taraf paket adı altında haberleşme kanalına ``100`` byte göndermiş 
-olabilir. Bu ``100`` byte'lık paketi diğer taraf parça parça okuyamaz. Tek hamlede okumak zorundadır. Yani okuyan taraf 
-bu paketi ya okumaz ya da okursa hepsini okur. Paket tabanlı haberleşmedeki byte topluluklarını anlatan paket terimi 
-yerine bağlama göre *datagram* ya da *mesaj* terimleri de kullanılabilmektedir.
-
-Boru haberleşmesi stream tabanlı haberleşmeye tipik bir örnektir. Biz boruya ``100`` byte yazdığımızda okuyan taraf bu 
-``100`` byte'ı tek hamlede okumak zorunda değildir. Örneğin bunu ``10``'ar byte ``10``'ar byte okuyabilir. Oysa mesaj 
-kuyruklarında kuyruğa yazan taraf *mesaj* adı altında bir grup byte'ı bir paket olarak yazar. Okuyan taraf da bunu 
-paket olarak tek hamlede okur. Mesaj kuyrukları paket tabanlı bir proseslerarası haberleşme yöntemidir. Mesaj kuyrukları 
-adeta boru haberleşmesinin paket tabanlı bir biçimi gibidir. 
-
-IP protokol ailesinde TCP denilen aktarım (transport) katmanı protokolü stream tabanlıdır. Yani TCP
-haberleşmesi boru haberleşmesine benzemektedir. Bu protokol ailesindeki UDP protokolü ise paket tabanlıdır.
-IP Protokol ailesinde *paket* terimi yerine *datagram* terimi kullanılmaktadır. 
-
-Yukarıda da belirttiğimiz gibi mesaj kuyrukları paket tabanlı bir proseslerarası haberleşme yöntemidir. Mesaj kuyrukları 
-adeta boru haberleşmesinin paket tabanlı bir biçimi gibidir. Bu bölümde klasik Sistem V ve POSIX mesaj kuyruklarını ele alacağız.
+Mesaj kuyrukları paket tabanlı bir proseslerarası haberleşme modeli sunmaktadır. Gönderen taraf mesaj kuyruğuna bir grup
+byte'ı bir mesaj olarak bırakır. Alan taraf bu byte'ları tek hamlede bütünsel olarak almaktadır. Mesaj kuyruklarındaki
+mesajların byte'ları belli miktarlarda birden fazla işlemle okunamamaktadır, tek hamlede okunmaktadır. Mesaj
+kuyruklarının da tıpkı borularda olduğu gibi mesaj kapasiteleri vardır. Mesaj kuyruğuna mesaj bırakmak isteyen proses
+eğer kuyruğun mesaj kapasitesi doluysa bloke edilip bekletilir. Alan taraf kuyruktan mesaj aldığında kuyrukta yer
+açılır, böylece bloke olan prosesin blokesi çözülüp mesaj kuyruğa bırakılır. Benzer biçimde eğer mesaj kuyruğu boşsa
+alan taraf kuyruktan mesaj almak istediğinde yine bloke oluşmaktadır. Bloke gönderen tarafın kuyruğa mesaj
+bırakmasıyla çözülmektedir. Mesaj kuyruklarında da ayrıca bir senkronizasyon mekanizmasına gereksinim
+duyulmamaktadır. Senkronizasyon zaten kuyruk tarafından sağlanmaktadır. Bu bakımdan mesaj kuyrukları adeta boru
+haberleşmesinin paket tabanlı bir biçimi gibidir.
 
 Sistem V (XSI) Mesaj Kuyrukları
 ===============================
 
-Konuya başlamadan önce klasik System V (XSI) IPC nesnelerinin bazı temel özelliklerinden bahsetmek istiyoruz.
+Konuya başlamadan önce klasik System V (XSI) IPC nesnelerinin bazı temel özelliklerinden bahsetmek 
+istiyoruz.
 
 Klasik sistem V (XSI) IPC mekanizmasında iki farklı prosesin aynı IPC nesnesi üzerinde anlaşabilmesi için
 *anahtar (key)* ve *id* kavramları kullanılmaktadır. Bu arayüzlerde ``xxxget`` fonksiyonlarına programcı bir

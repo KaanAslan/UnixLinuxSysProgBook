@@ -20,11 +20,19 @@ Aynı makinenin prosesleri arasında haberleşme işletim sisteminin sağladığ
 Farklı makinelerin prosesleri arasında haberleşme için ortak uyulması gereken bazı kuralların belirlenmiş olması
 gerekir. Bu ortak kurallara *protokol (protocol)* denilmektedir. Farklı makinelerin prosesleri arasında haberleşme
 için çeşitli protokol aileleri oluşturulmuştur. Ancak bunlardan en yaygın kullanılanı *IP (Internet Protocol)*
-protokol ailesidir. Biz kitabımızda önce aynı makinenin prosesleri arasındaki haberleşme yöntemlerini inceleyeceğiz,
+protokol ailesidir. Biz kitabımızda sıra bakımından önce aynı makinenin prosesleri arasındaki haberleşme yöntemlerini inceleyeceğiz,
 daha sonra başka bir bölümde farklı makinelerin prosesleri arasındaki haberleşme yöntemleri üzerinde duracağız. O
 bölümde IP protokol ailesini ve TCP/UDP haberleşmelerini ayrıntılı bir biçimde ele alacağız.
 
-Aynı makinenin prosesleri arasındaki haberleşmeler işletim sistemine bağlı bir biçimde yani işletim sistemine
+Proseslerarası haberleşme sürecinin iki temel unsuru vardır. Birincisi iki prosesin haberleşeceği bir ortamın
+oluşturulmasıdır. İkincisi ise bu ortamın senkronize bir biçimde kullanılmasıdır. Yani proseslerarası
+haberleşme bir senkronizasyon sağlanarak gerçekleştirilmelidir. Ancak biz izleyen bölümlerde bu sürecin 
+senkronizasyon kısmı üzerinde durmayacağız. Senkronizasyon işlemlerini thread'lerin anlatıldığı bölümde ele alacağız.
+
+Aynı Makinenin Prosesleri Arasındaki Haberleşmeler
+==================================================
+
+Aynı makinenin prosesleri arasındaki haberleşmeler işletim sistemine bağlı bir biçimde, yani işletim sistemine
 özgü bir biçimde yürütülmektedir. Ancak aynı makinenin prosesleri arasındaki haberleşmeler için işletim
 sistemlerinde birbirine benzer yöntemler kullanılmaktadır. Örneğin *boru (pipe)* haberleşmesi UNIX/Linux 
 sistemleriyle Windows sistemleri arasında benzer biçimde yürütülmektedir. *Paylaşılan bellek
@@ -33,28 +41,27 @@ benzer biçimde uygulanmaktadır. Ancak bazı işletim sistemlerinde o sisteme �
 bulunabilmektedir. Tabii biz kitabımızda UNIX/Linux sistemlerindeki proseslerarası haberleşme yöntemleri
 üzerinde duracağız.
 
-Proseslerarası haberleşme mekanizmasının iki yönü vardır. Birincisi iki prosesin haberleşeceği bir ortamın
-oluşturulmasıdır. İkincisi ise bu ortamın senkronize bir biçimde kullanılmasıdır. Yani proseslerarası
-haberleşme bir senkronizasyon sağlanarak gerçekleştirilmelidir. Biz bu bölümde sürecin senkronizasyon kısmı
-üzerinde durmayacağız. Thread senkronizasyonu thread'lerin anlatıldığı kısımda ele alınacaktır.
-
 Proseslerarası haberleşme için İngilizce yaygın biçimde *IPC* kısaltması kullanılmaktadır. Biz de kitabımızda 
 bazen bu kısaltmayı kullanacağız. 
 
-İzleyen bölümlerde UNIX/Linux sistemlerinde aynı makinenin prosesleri arasındaki haberleşme yöntemlri tek tek ele alınıp
-açıklanmaktadır. 
+UNIX/Linux dünyasında aynı makinenin prosesleri arasında haberleşmeler için dört temel IPC mekanizması kullanılmaktadır:
+
+- **Borular (Pipes)**
+- **Mesaj Kuyrukları (Message Queues)**
+- **Paylaşılan Bellek Alanları (Mhared Memory)**
+- **Semaphore'lar (Semaphores)**
+
+Kitabımızın bu bölümü izleyen bölümlerinde UNIX/Linux sistemlerinde aynı makinenin prosesleri arasındaki haberleşme yöntemlrini 
+tek tek ele açıklayacağız. Önce boruları, sonra mesaj kutruklarını, sonra da paylaşılan bellek alanlarını inceleyeceğiz. 
+
+Sisten V (XSI) ve POSIX IPC Fonksiyonları
+-----------------------------------------
 
 UNIX/Linux dünyasında *IPC fonksiyonları* denildiğinde geleneksel olarak *mesaj kuyrukları*, *paylaşılan bellek alanları*,  
 ve *semaphore'lar* anlaşılmaktadır. *IPC fonksiyonları* yerine *IPC nesneleri* terimi de kullanılabilmektedir. Borular 
 IPC mekanizması oluşturdukları halde UNIX/Linux dünyasında IPC fonksiyonları denildiğinde borular anlaşılmamaktadır. 
 Semaphore'lar senkronizasyon konusu ile ilgilidir. Ancak bir anlamda IPC mekanizması ile de ilişkilidir. Biz semaphore'ları 
 thread'lerin anlatıldığı bölümde ele alacağız.
-
-Yukarıda da belirttiğimiz gibi UNIX/Linux dünyasında boruların dışında üç IPC mekanizması vardır:
-
-- **Mesaj Kuyrukları (Message Queues)**
-- **Paylaşılan Bellek Alanları (Mhared Memory)**
-- **Semaphore'lar (Semaphores)**
 
 UNIX/Linux dünyasında IPC mekanizması için iki farklı arayüz (fonksiyon grubu) kullanılmaktadır:
 
@@ -105,3 +112,29 @@ Peki biz programcı olarak hangi grup IPC fonksiyonlarını kullanmalıyız? İ�
 amaca yönelik bazı avantajları ve dezavantajları söz konusu olmaktadır. Ancak artık programcıların özel bir
 durum yoksa modern POSIX IPC fonksiyonlarını tercih etmesi daha uygundur. Sizler de özel bir durum yoksa
 modern POSIX IPC fonksiyonlarını tercih etmelisiniz.
+
+Stream Tabanlı ve Paket Tabanlı Haberleşme Modelleri
+====================================================
+
+Haberleşmeler biçimsel olarak *stream tabanlı* ve *paket tabanlı* olmak üzere ikiye ayrılmaktadır. Stream 
+tabanlı haberleşme hakkında açıklamalar yapmıştık. Stream tabanlı haberleşme denildiğinde yazan tarafın tek bir hamlede 
+(örneğin tek bir ``write`` ile) yazdığını okuyan tarafın tek hamlede (tek bir read ile) okumasının zorunlu olmadığı kastediliyordu. 
+Örneğin bir proses tek hamlede haberleşme kanalına ``100`` byte göndermiş olabilir. Stream tabanlı haberleşmede okuma yapan 
+taraf bu ``100`` byte'ı tek hamlede değil birden fazla okuma yaparak elde edebilir. Yani stream tabanlı haberleşmede okuyan 
+taraf haberleşme kanalından istediği kadar byte okuyabilmektedir. 
+
+Paket tabanlı haberleşmelerde ise gönderen taraf bir grup byte'ı paket adı altında tek hamlede gönderir. Okuyan 
+taraf bunu tek hamlede okumak zorundadır. Örneğin yazan taraf paket adı altında haberleşme kanalına ``100`` byte göndermiş 
+olabilir. Bu ``100`` byte'lık paketi diğer taraf parça parça okuyamaz. Tek hamlede okumak zorundadır. Yani okuyan taraf 
+bu paketi ya okumaz ya da okursa hepsini okur. Paket tabanlı haberleşmedeki byte topluluklarını anlatan paket terimi 
+yerine bağlama göre *datagram* ya da *mesaj* terimleri de kullanılabilmektedir.
+
+Boru haberleşmesi stream tabanlı haberleşmeye tipik bir örnektir. Biz boruya ``100`` byte yazdığımızda okuyan taraf bu 
+``100`` byte'ı tek hamlede okumak zorunda değildir. Örneğin bunu ``10``'ar byte ``10``'ar byte okuyabilir. Oysa mesaj 
+kuyruklarında kuyruğa yazan taraf *mesaj* adı altında bir grup byte'ı bir paket olarak yazar. Okuyan taraf da bunu 
+paket olarak tek hamlede okur. Mesaj kuyrukları paket tabanlı bir proseslerarası haberleşme yöntemidir. Mesaj kuyrukları 
+adeta boru haberleşmesinin paket tabanlı bir biçimi gibidir. 
+
+IP protokol ailesinde TCP denilen aktarım (transport) katmanı protokolü stream tabanlıdır. Yani TCP
+haberleşmesi boru haberleşmesine benzemektedir. Bu protokol ailesindeki UDP protokolü ise paket tabanlıdır.
+IP Protokol ailesinde *paket* terimi yerine *datagram* terimi kullanılmaktadır. 
