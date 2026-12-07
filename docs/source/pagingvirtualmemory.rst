@@ -117,7 +117,7 @@ gibi bir koda sahipse bu programlar nasıl çalışmaktadır?
 başvurarak çalışırlar. Sayfa tablosu sanal sayfa numaralarını fiziksel sayfa numaralarına eşleyen bir
 tablodur. Sayfa tablosunun basitleştirilmiş görünümü aşağıdaki gibidir:
 
-.. list-table:: S
+.. list-table:: 
    :header-rows: 1
    :widths: 50 50
    :align: center
@@ -153,7 +153,7 @@ atılırsa) bu sanal adresin kaçıncı sanal sayfaya karşılık geldiği bulun
 Artık işlemci sayfa tablosunda ``0x5C34`` yani decimal ``23604`` numaralı girişe bakar. Sayfa tablosunun ilgili kısmı
 şöyle olsun:
 
-.. list-table:: Sayfa tablosunun ilgili kısmı
+.. list-table:: 
    :header-rows: 1
    :widths: 50 50
    :align: center

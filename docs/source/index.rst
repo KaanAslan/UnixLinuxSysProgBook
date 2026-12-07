@@ -54,5 +54,8 @@ Okuyucunun C programlama diline hâkim olduğu varsayılmaktadır.
    timesharing
    pagingvirtualmemory
    ipc
+   pipe
+   messagequeue
+   sharedmemory
    
    
