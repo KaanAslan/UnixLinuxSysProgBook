@@ -2379,8 +2379,8 @@ nesnesinin adresini almaktadır. Örneğin:
            /* timeout oluştu başka şeyler yap */
        }
 
-Burada ``mq_timedreceive`` fonksiyonu ile 10 saniye kadar blokede beklenebilir. Ancak zaman aşımı dolduğunda
-bloke ortadan kalkacaktır. Fonksiyon, başarısızlıkla geri dönecek ve ``errno`` ``ETIMEDOUT`` özel değeri ile
+Burada ``mq_timedreceive`` fonksiyonu ile ``10`` saniye kadar blokede beklenebilir. Ancak zaman aşımı dolduğunda
+bloke ortadan kalkacaktır. Fonksiyon, başarısızlıkla geri dönecek ve ``errno`` değişkeni ``ETIMEDOUT`` özel değeri ile
 set edilecektir. Böylece programcı arka planda başka şeyler yapabilecektir. Bu zaman aşımlı işlemleri,
 blokesiz işlemlerle karıştırmayınız. Blokesiz işlemlerde bloke hiç oluşmamaktadır. Halbuki zaman aşımlı
 işlemlerde bloke oluşur ancak en fazla belirlenen zaman aşımı kadar bloke sürer. Zaman aşımlı işlemlerde zaten
@@ -2389,7 +2389,7 @@ aşımına kuyruk doluysa ya da boşsa bakmaktadır. Eğer kuyruk blokesiz modda
 fonksiyonların zaman aşımlı olmayanlardan davranış olarak bir farkı kalmaz.
 
 Aşağıdaki örnekte bir mesaj kuyruğu okuma amaçlı yaratılmış sonra ``mq_timedreceive`` fonksiyonu ile şimdiki
-zamandan 10 saniye kadar blokeli beklenmiştir. Bu programı çalıştırdığınızda 10 saniye sonra *timeout*
+zamandan ``10`` saniye kadar blokeli beklenmiştir. Bu programı çalıştırdığınızda ``10`` saniye sonra *timeout*
 yazısının basıldığını göreceksiniz.
 
 .. code-block:: c
@@ -2440,8 +2440,8 @@ yazısının basıldığını göreceksiniz.
        exit(EXIT_FAILURE);
    }
 
-POSIX Mesaj Kuyruklarının Dosya Sistemi Olarak Mount Edilmesi
--------------------------------------------------------------
+POSIX Mesaj Kuyruklarının Dosya Sistemi Biçiminde Mount Edilmesi
+----------------------------------------------------------------
 
 Bazı UNIX türevi sistemlerde POSIX mesaj kuyrukları özel bir dosya sistemi biçiminde mount edilebilmektedir.
 Örneğin Linux sistemlerinde mesaj kuyruklarına ilişkin dosya sistemi ``/dev/mqueue`` dizini üzerinde mount
@@ -2477,30 +2477,30 @@ gerekmektedir. Buradaki dizini şöyle unmount edebilirsiniz:
 
    $ sudo umount posix-mqueue
 
-POSIX Mesaj Kuyruğu Limitleri
------------------------------
+POSIX Mesaj Kuyruğuna İlişkin Limitler
+--------------------------------------
 
 Anımsanacağı gibi mesaj kuyrukları için iki önemli limit vardı: Bir mesaj kuyruğuna yazılabilecek maksimum
-mesajların sayısı (Linux'ta default 10 demiştik) ve mesaj kuyruğundaki bir mesajın maksimum uzunluğu (Linux'ta
-default 8192 demiştik). Peki bunların default değerleri nereden gelmektedir? POSIX standartları bu konuda bir
-şey söylememektedir. Ancak Linux sistemlerinde bu değerler ``/proc/sys/fs/mqueue`` dizini içerisinde çeşitli
-dosyalar tarafından temsil edilmiştir. Buradaki dosyaların ve içerisindeki değerlerin anlamları şöyledir:
+mesajların sayısı (Linux'ta default ``10`` demiştik) ve mesaj kuyruğundaki bir mesajın maksimum uzunluğu (Linux'ta
+varsayılan değerin ``8192`` olduğunu belirtmiştik). Peki bunların default değerleri nereden gelmektedir? POSIX 
+standartları bu konuda bir şey söylememektedir. Ancak Linux sistemlerinde bu değerler ``/proc/sys/fs/mqueue`` 
+dizini içerisinde çeşitli dosyalar tarafından temsil edilmiştir. Buradaki dosyaların ve içerisindeki değerlerin anlamları şöyledir:
 
 ``msg_default``: Bu değer, ``mq_open`` ile mesaj kuyruğu yaratılırken fonksiyonun özellik parametresi ``NULL``
 geçildiğinde yaratılacak kuyruğa en fazla yerleştirilecek mesaj sayısını belirtmektedir. Bu dosyanın içini
-*cat* komutu ile yazdırırsak güncel Linux sistemlerinde 10 değerini görürüz.
+*cat* komutu ile yazdırırsak güncel Linux sistemlerinde ``10`` değerini görürüz.
 
 ``msg_max``: Bu dosya, ``mq_open`` ile özellik girilerek mesaj kuyruğu yaratıldığında ``mq_attr`` yapısının
 ``mq_maxmsg`` elemanına yerleştirilecek maksimum değeri belirtmektedir. Linux sistemlerinde şimdilik bu
-dosyanın içerisinde 10 yazmaktadır. Yani biz mesaj kuyruğunu yaratırken 10'dan daha fazla mesajı tutabilecek
+dosyanın içerisinde ``10`` yazmaktadır. Yani biz mesaj kuyruğunu yaratırken ``10``'dan daha fazla mesajı tutabilecek
 biçimde yaratamayız.
 
 ``msgsize_default``: Bu dosya, ``mq_open`` ile mesaj kuyruğu yaratılırken özellik parametresine ``NULL``
-geçildiğinde kuyruğa yazılabilecek maksimum mesaj uzunluğunu belirtmektedir. Bu değerin zaten daha önce 8192
-olduğunu belirtmiştik. O halde, bu dosyanın içeriğini yazdırırsak 8192 değerini görürüz.
+geçildiğinde kuyruğa yazılabilecek maksimum mesaj uzunluğunu belirtmektedir. Bu değerin zaten daha önce ``8192``
+olduğunu belirtmiştik. O halde, bu dosyanın içeriğini yazdırırsak ``8192`` değerini görürüz.
 
 ``msgsize_max``: Bu dosyada da mesaj kuyruğunu yaratırken özellik bilgisinde ``mq_attr`` yapısının
-``mq_msgsize`` elemanına yerleştirilebilecek maksimum değer bulunmaktadır. Bu dosya yazdırılırsa 8192 değeri
+``mq_msgsize`` elemanına yerleştirilebilecek maksimum değer bulunmaktadır. Bu dosya yazdırılırsa ``8192`` değeri
 görülmektedir. Yani biz kuyruktaki mesajların uzunluğunu bu değerin yukarısına çekemeyiz.
 
 ``queues_max``: Bu değer, sistem genelinde yaratılabilecek mesaj kuyruklarının toplam sayısını belirtmektedir.
@@ -2513,18 +2513,17 @@ sisteminden bu dosyalara yazma yapılarak değiştirilebilmektedir. Örneğin:
    $ sudo echo 20 | sudo tee /proc/sys/fs/mqueue/msg_max
 
 Buradaki değerlerin ayrı bir tavan limiti de vardır. Örneğin ``msg_max`` değerinin tavan değeri çekirdeğin 3.5
-ve sonrasındaki versiyonlarında 65536 (64K = 2^16)'dır. Yine örneğin ``msgsize_max`` değerinin de tavan değeri
-çekirdeğin 3.5 ve sonrasındaki versiyonlarında 16,777,216 (16 MB = 2^24) biçimindedir. Uygun önceliğe sahip
+ve sonrasındaki versiyonlarında ``65536 (64K = 2^16)``'dır. Yine örneğin ``msgsize_max`` değerinin de tavan değeri
+çekirdeğin 3.5 ve sonrasındaki versiyonlarında ``16,777,216 (16 MB = 2^24)`` biçimindedir. Uygun önceliğe sahip
 prosesler ``/proc/sys/fs/mqueue`` içerisindeki limitlere takılmasalar da bu tavan limitlerine takılabilirler.
 Ayrıca belli bir kullanıcının maksimum kullanacağı mesaj kuyrukları için byte düzeyinde bir limit de vardır.
-Güncel çekirdeklerde bu limit 819200 byte'tır. Yani belli bir kullanıcı *toplam mesaj kuyruklarının sayısı \*
-bir mesajdaki maksimum byte sayısını* bu değerin yukarısında set edemez. Bu konudaki detaylar için
+Güncel çekirdeklerde bu limit ``819200`` byte'tır. Yani belli bir kullanıcı "toplam mesaj kuyruklarının sayısı *
+bir mesajdaki maksimum byte sayısını" bu değerin yukarısında set edemez. Bu konudaki ayrıntılar için
 ``mq_overview(7)`` *man sayfasına* başvurabilirsiniz. Aşağıda güncel Linux çekirdeklerindeki POSIX mesaj
 kuyruğu limitlerini bir tablo halinde veriyoruz:
 
-.. list-table:: POSIX mesaj kuyruğu limitleri
+.. list-table:: 
    :header-rows: 1
-   :widths: 30 20 20 30
    :align: center
 
    * - Parametre
@@ -2534,7 +2533,7 @@ kuyruğu limitlerini bir tablo halinde veriyoruz:
    * - ``queues_max``
      - 256
      - 0
-     - ``INT_MAX``
+     - INT_MAX
    * - ``msg_max``
      - 10
      - 1
@@ -2554,7 +2553,7 @@ kuyruğu limitlerini bir tablo halinde veriyoruz:
    * - ``RLIMIT_MSGQUEUE``
      - 819200
      - 0
-     - ``RLIM_INFINITY``
+     - RLIM_INFINITY
    * - ``_SC_MQ_PRIO_MAX``
      - 32768
      - \-
@@ -2562,9 +2561,8 @@ kuyruğu limitlerini bir tablo halinde veriyoruz:
 
 Uygun önceliğe sahip prosesler (örneğin *root* prosesler) için sınır kontrolleri şöyledir:
 
-.. list-table:: Uygun önceliğe sahip prosesler için sınır kontrolleri
+.. list-table:: 
    :header-rows: 1
-   :widths: 24 24 32 20
    :align: center
 
    * - Limit
@@ -2577,11 +2575,11 @@ Uygun önceliğe sahip prosesler (örneğin *root* prosesler) için sınır kont
      - ``ENOSPC``
    * - ``msg_max``
      - atlanır
-     - ``HARD_MSGMAX`` (64K = 65536)
+     - HARD_MSGMAX (64K = 65536)
      - ``EINVAL``
    * - ``msgsize_max``
      - atlanır
-     - ``HARD_MSGSIZEMAX`` (16 MB = 16777216)
+     - HARD_MSGSIZEMAX (16 MB = 16777216)
      - ``EINVAL``
    * - ``RLIMIT_MSGQUEUE``
      - atlanmaz
@@ -2595,7 +2593,7 @@ Uygun önceliğe sahip prosesler (örneğin *root* prosesler) için sınır kont
 Sistem V ve POSIX Mesaj Kuyruklarının Karşılaştırılması
 -------------------------------------------------------
 
-Klasik Sistem V mesaj kuyrukları ile POSIX mesaj kuyruklarını avantaj/dezavantaj bakımından şöyle karşılaştırabiliriz:
+Klasik Sistem V (XSI) mesaj kuyrukları ile POSIX mesaj kuyruklarını avantaj/dezavantaj bakımından şöyle karşılaştırabiliriz:
 
 - POSIX mesaj kuyrukları isimlendirme bakımından daha kullanışlı bir arayüz sunmaktadır.
 
