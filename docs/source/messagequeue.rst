@@ -1635,7 +1635,7 @@ UNIX/Linux dünyasına katıldığı için ilk zamanlar taşınabilirlik problem
 sorunu büyük ölçüde ortadan kalkmıştır. POSIX IPC fonksiyonları Linux sistemlerine gecikmeli olarak 2.4 ve 2.6'lı versiyonlarda 
 eklenmiştir. Aşağıda POSIX IPC nesnelerinin Linux çekirdeğine ve *glibc* kütüphanesine eklendikleri versiyon numaralarını veriyoruz:
 
-.. list-table:: POSIX IPC nesnelerinin Linux çekirdeğine ve glibc kütüphanesine eklendiği versiyonlar
+.. list-table:: 
    :header-rows: 1
    :widths: 40 30 30
    :align: center
@@ -1692,252 +1692,251 @@ POSIX Mesaj Kuyruklarının Kullanımı
 
 POSIX mesaj kuyrukları aşağıdaki adımlardan geçilerek kullanılmaktadır:
 
-1) İki proses de (daha fazla proses de olabilir) mesaj kuyruğunu ``mq_open`` fonksiyonuyla ortak bir isim
-   altında anlaşarak açar. ``mq_open`` fonksiyonunun prototipi şöyledir:
+| **1.** Haberleşecek prosesşer mesaj kuyruğunu ``mq_open`` fonksiyonuyla ortak bir isim altında anlaşarak açarlar. 
+  ``mq_open`` fonksiyonunun prototipi şöyledir:
 
-   .. code-block:: c
+.. code-block:: c
 
-      #include <mqueue.h>
+   #include <mqueue.h>
 
-      mqd_t mq_open(const char *name, int oflag, ...);
+   mqd_t mq_open(const char *name, int oflag, ...);
+  
+Fonksiyon ya iki argümanla ya da dört argümanla çağrılmaktadır. Eğer mesaj kuyruğu zaten varsa fonksiyon
+iki argümanla çağrılır. Ancak mesaj kuyruğunun yaratılması gibi bir durum söz konusu ise fonksiyon dört
+argümanla çağrılmalıdır. Eğer mesaj kuyruğunun yaratılması söz konusu ise son iki parametreye sırasıyla IPC
+nesnesinin *erişim hakları* ve *özellikleri (attribute)* girilmelidir. Yani mesaj kuyruğunun yaratılması
+söz konusuysa adeta fonksiyonun parametrik yapısının aşağıdaki gibi olduğu varsayılmalıdır:
 
-   Fonksiyon ya iki argümanla ya da dört argümanla çağrılmaktadır. Eğer mesaj kuyruğu zaten varsa fonksiyon
-   iki argümanla çağrılır. Ancak mesaj kuyruğunun yaratılması gibi bir durum söz konusu ise fonksiyon dört
-   argümanla çağrılmalıdır. Eğer mesaj kuyruğunun yaratılması söz konusu ise son iki parametreye sırasıyla IPC
-   nesnesinin *erişim hakları* ve *özellikleri (attribute)* girilmelidir. Yani mesaj kuyruğunun yaratılması
-   söz konusuysa adeta fonksiyonun parametrik yapısının aşağıdaki gibi olduğu varsayılmalıdır:
+.. code-block:: c
 
-   .. code-block:: c
+  mqd_t mq_open(const char *name, int oflag, mode_t mode, const struct mq_attr *attr);
 
-      mqd_t mq_open(const char *name, int oflag, mode_t mode, const struct mq_attr *attr);
+Fonksiyonun birinci parametresi IPC nesnesinin kök dizindeki ismini, ikinci parametresi ise açış
+bayraklarını belirtmektedir. Burada ``open`` fonksiyonundaki bayrakların yalnızca bazıları
+kullanılmaktadır. Açış bayrakları aşağıdakilerden yalnızca birini mutlaka içermek zorundadır:
 
-   Fonksiyonun birinci parametresi IPC nesnesinin kök dizindeki ismini belirtir. İkinci parametre açış
-   bayraklarını belirtmektedir. Burada ``open`` fonksiyonundaki bayrakların yalnızca bazıları
-   kullanılmaktadır. Açış bayrakları aşağıdakilerden yalnızca birini içermek zorundadır:
+| ``O_RDONLY``
+| ``O_WRONLY``
+| ``O_RDWR``
 
-   - ``O_RDONLY``
+Açış bayraklarına aşağıdaki değerlerin bir ya da birden fazlası da bit OR işlemiyle eklenebilir:
 
-   - ``O_WRONLY``
+| ``O_CREAT``
+| ``O_EXCL``
+| ``O_NONBLOCK``
 
-   - ``O_RDWR``
+``O_CREAT`` bayrağı yine "varsa olanı aç, yoksa yarat" anlamına gelmektedir. ``O_EXCL`` yine ``O_CREAT``
+ile birlikte kullanılabilir. Eğer nesne zaten varsa bu durumda fonksiyonun başarısız olmasını sağlar.
+``O_NONBLOCK`` blokesiz okuma/yazma yapmak için kullanılmaktadır.
 
-   Açış bayraklarına aşağıdaki değerlerin bir ya da birden fazlası da bit OR işlemiyle eklenebilir:
+Yukarıda da belirttiğimiz gibi eğer açış bayrağında ``O_CREAT`` belirtilmişse bu durumda programcının fonksiyona 
+iki argüman daha girmesi gerekir. Tabii eğer nesne zaten varsa bu iki argüman kullanılmayacaktır. Yani bu argüman "IPC nesnesi
+yaratılacaksa" fonksiyon tarafından kullanılmaktadır. Mesaj kuyruğu yaratılırken erişim haklarını
+tıpkı dosyalarda olduğu gibi kuyruğu yaratan kişi ``S_IXXX`` sembolik sabitleriyle (ya da POSIX 2008
+sonrasında doğrudan sayısal biçimde) vermelidir. Eğer mesaj kuyruğu yaratılacaksa son parametre ``mq_attr``
+isimli yapı türünden bir nesnenin adresi biçiminde girilmelidir. ``mq_attr`` yapısı şöyle tanımlanmıştır:
 
-   - ``O_CREAT``
+.. code-block:: c
 
-   - ``O_EXCL``
+   struct mq_attr {
+       long mq_flags;       /* Flags: 0 or O_NONBLOCK */
+       long mq_maxmsg;      /* Max. # of messages on queue */
+       long mq_msgsize;     /* Max. message size (bytes) */
+       long mq_curmsgs;     /* # of messages currently in queue */
+    };
 
-   - ``O_NONBLOCK``
+Yapının ``mq_flags`` parametresi yalnızca ``O_NONBLOCK`` içerebilir. Bu eleman mesaj kuyruğu yaratılırken
+programcı tarafından oluşturulmaz. Yapının ``mq_maxmsg`` elemanı kuyrukta tutulacak maksimum mesaj sayısını, 
+``mq_msgsize`` elemanı bir mesajın maksimum uzunluğunu, ``mq_curmsgs`` elemanı ise o anda kuyrukta bulunan 
+mesaj sayısını belirtmektedir. Programcı mesaj kuyruğunu yaratırken yapının ``mq_maxmsg`` ve ``mq_msgsize`` 
+elemanlarına uygun değerler girip mesaj kuyruğunun istediği gibi yaratılmasını sağlayabilir. Yani mesaj kuyruğu 
+yaratılırken programcı ``mq_attr`` yapısının yalnızca ``mq_maxmsg`` ve ``mq_msgsize`` elemanlarını doldurur. 
+Yapının diğer elemanları ``mq_open`` tarafından dikkate alınmamaktadır. ``mq_open`` fonksiyonunun bu özellik 
+parametresi ``NULL`` adres biçiminde de geçilebilir. Bu durumda mesaj kuyruğu varsayılan değerlerle yaratılır. 
+Bu varsayılan değerler değişik sistemlerde değişik biçimlerde olabilir. Linux sistemlerinde genel olarak varsayılan 
+durumda ``mq_maxmsg`` değeri 10, ``mq_msgsize`` değeri ise ``8192`` alınmaktadır. ``mq_open`` fonksiyonunda kuyruk
+özelliklerini girerken ``mq_maxmsg`` ve ``mq_msgsize`` elemanlarına girilecek değerler için işletim
+sistemleri alt ve üst limit belirlemiş olabilirler. Eğer yapının bu elemanları bu limitleri aşarsa
+``mq_open`` fonksiyonu başarısız olur ve ``errno`` değişkeni ``EINVAL`` olarak set edilir. Örneğin Linux
+sistemlerinde uygun önceliğe sahip olmayan prosesler (*root* olmayan prosesler) ``mq_maxmsg`` değerini
+``10``'un yukarısına çıkartamamaktadır. Ancak uygun önceliğe sahip prosesler bu değeri ``10``'un yukarısında
+belirleyebilmektedir. POSIX standartları bu default limitler hakkında bir şey söylememiştir. Linux
+sistemlerinde sonraki paragraflarda açıklanacağı gibi bu limitler *proc* dosya sisteminden elde
+edilebilmektedir.
 
-   ``O_CREAT`` bayrağı yine *varsa olanı aç, yoksa yarat* anlamına gelmektedir. ``O_EXCL`` yine ``O_CREAT``
-   ile birlikte kullanılabilir. Eğer nesne zaten varsa bu durumda fonksiyonun başarısız olmasını sağlar.
-   ``O_NONBLOCK`` blokesiz okuma-yazma yapmak için kullanılmaktadır.
+``mq_open`` fonksiyonu başarı durumunda yaratılan mesaj kuyruğunu temsil eden ``mqd_t`` türünden
+betimleyici değeriyle, başarısızlık durumunda -1 değeriyle geri dönmektedir. Fonksiyonun geri döndürdüğü
+*mesaj kuyruğu betimleyicisi (message queue descriptor)* diğer fonksiyonlarda bir handle değeri gibi
+kullanılmaktadır. Linux çekirdeği aslında mesaj kuyruklarını tamamen birer dosya gibi ele almaktadır. Yani
+``mq_open`` fonksiyonu Linux sistemlerinde dosya betimleyici tablosunda bir betimleyici tahsis edip ona
+geri dönmektedir. Ancak POSIX standartları fonksiyonun geri dönüş değerini ``mqd_t`` türüyle temsil
+etmiştir. Bu durum değişik çekirdeklerde mesaj kuyruklarının dosya sisteminin dışında başka biçimlerde de
+gerçekleştirilebileceği anlamına gelmektedir. POSIX standartlarına göre ``mqd_t`` herhangi bir tür olarak
+(yapı da dahil olmak üzere) ``<mqueue.h>`` dosyasında typedef edilebilir.
 
-   Eğer açış bayrağında ``O_CREAT`` belirtilmişse bu durumda programcının fonksiyona iki argüman daha girmesi
-   gerekir. Tabii eğer nesne zaten varsa bu iki argüman kullanılmayacaktır. Yani bu argüman IPC nesnesi
-   yaratılacaksa (yoksa) fonksiyon tarafından kullanılmaktadır. Mesaj kuyruğu yaratılırken erişim haklarını
-   tıpkı dosyalarda olduğu gibi kuyruğu yaratan kişi ``S_IXXX`` sembolik sabitleriyle (ya da POSIX 2008
-   sonrasında doğrudan sayısal biçimde) vermelidir. Eğer mesaj kuyruğu yaratılacaksa son parametre ``mq_attr``
-   isimli yapı türünden bir nesnenin adresi biçiminde girilmelidir. ``mq_attr`` yapısı şöyle bildirilmiştir:
+Örneğin:
 
-   .. code-block:: c
+.. code-block:: c
 
-      struct mq_attr {
-          long mq_flags;       /* Flags: 0 or O_NONBLOCK */
-          long mq_maxmsg;      /* Max. # of messages on queue */
-          long mq_msgsize;     /* Max. message size (bytes) */
-          long mq_curmsgs;     /* # of messages currently in queue */
-      };
+    mqd_t mqdes;
+    struct mq_attr attr;
 
-   Yapının ``mq_flags`` parametresi yalnızca ``O_NONBLOCK`` içerebilir. Bu eleman mesaj kuyruğu yaratılırken
-   programcı tarafından oluşturulmaz. Yapının ``mq_maxmsg`` elemanı kuyrukta tutulacak maksimum mesaj sayısını
-   belirtmektedir. Yapının ``mq_msgsize`` elemanı ise bir mesajın maksimum uzunluğunu belirtmektedir.
-   ``mq_curmsgs`` elemanı da o anda kuyrukta bulunan mesaj sayısını belirtmektedir. Programcı mesaj kuyruğunu
-   yaratırken yapının ``mq_maxmsg`` ve ``mq_msgsize`` elemanlarına uygun değerler girip mesaj kuyruğunun
-   istediği gibi yaratılmasını sağlayabilir. Yani mesaj kuyruğu yaratılırken programcı ``mq_attr`` yapısının
-   yalnızca ``mq_maxmsg`` ve ``mq_msgsize`` elemanlarını doldurur. Yapının diğer elemanları ``mq_open``
-   tarafından dikkate alınmamaktadır. ``mq_open`` fonksiyonunun bu özellik parametresi ``NULL`` adres
-   biçiminde de geçilebilir. Bu durumda mesaj kuyruğu default değerlerle yaratılır. Bu default değerler
-   değişik sistemlerde değişik biçimlerde olabilir. Linux sistemlerinde genel olarak default durumda
-   ``mq_maxmsg`` değeri 10, ``mq_msgsize`` değeri ise 8192 alınmaktadır. ``mq_open`` fonksiyonunda kuyruk
-   özelliklerini girerken ``mq_maxmsg`` ve ``mq_msgsize`` elemanlarına girilecek değerler için işletim
-   sistemleri alt ve üst limit belirlemiş olabilirler. Eğer yapının bu elemanları bu limitleri aşarsa
-   ``mq_open`` fonksiyonu başarısız olur ve ``errno`` değişkeni ``EINVAL`` olarak set edilir. Örneğin Linux
-   sistemlerinde uygun önceliğe sahip olmayan prosesler (*root* olmayan prosesler) ``mq_maxmsg`` değerini
-   10'un yukarısına çıkartamamaktadır. Ancak uygun önceliğe sahip prosesler bu değeri 10'un yukarısında
-   belirleyebilmektedir. POSIX standartları bu default limitler hakkında bir şey söylememiştir. Linux
-   sistemlerinde sonraki paragraflarda açıklanacağı gibi bu limitler *proc* dosya sisteminden elde
-   edilebilmektedir.
+    attr.mq_maxmsg = 10;
+    attr.mq_msgsize = 32;
 
-   ``mq_open`` fonksiyonu başarı durumunda yaratılan mesaj kuyruğunu temsil eden ``mqd_t`` türünden
-   betimleyici değeriyle, başarısızlık durumunda -1 değeriyle geri dönmektedir. Fonksiyonun geri döndürdüğü
-   *mesaj kuyruğu betimleyicisi (message queue descriptor)* diğer fonksiyonlarda bir handle değeri gibi
-   kullanılmaktadır. Linux çekirdeği aslında mesaj kuyruklarını tamamen birer dosya gibi ele almaktadır. Yani
-   ``mq_open`` fonksiyonu Linux sistemlerinde dosya betimleyici tablosunda bir betimleyici tahsis edip ona
-   geri dönmektedir. Ancak POSIX standartları fonksiyonun geri dönüş değerini ``mqd_t`` türüyle temsil
-   etmiştir. Bu durum değişik çekirdeklerde mesaj kuyruklarının dosya sisteminin dışında başka biçimlerde de
-   gerçekleştirilebileceği anlamına gelmektedir. POSIX standartlarına göre ``mqd_t`` herhangi bir tür olarak
-   (yapı da dahil olmak üzere) ``<mqueue.h>`` dosyasında typedef edilebilir.
+    if ((mqdes = mq_open(MSGQUEUE_NAME, O_WRONLY|O_CREAT, S_IRUSR|S_IWUSR|S_IRGRP|S_IROTH, &attr)) == -1)
+        exit_sys("mq_open");
 
-   Örneğin:
+Örneğin:
 
-   .. code-block:: c
+.. code-block:: c
 
-      mqd_t mqdes;
-      struct mq_attr attr;
+    mqd_t mqdes;
 
-      attr.mq_maxmsg = 10;
-      attr.mq_msgsize = 32;
+    if ((mqdes = mq_open(MSGQUEUE_NAME, O_WRONLY|O_CREAT, S_IRUSR|S_IWUSR|S_IRGRP|S_IROTH, NULL)) == -1)
+        exit_sys("mq_open");
 
-      if ((mqdes = mq_open(MSGQUEUE_NAME, O_WRONLY|O_CREAT, S_IRUSR|S_IWUSR|S_IRGRP|S_IROTH, &attr)) == -1)
-          exit_sys("mq_open");
+| **2.** POSIX mesaj kuyruğuna mesaj yollamak için ``mq_send`` fonksiyonu kullanılmaktadır. Fonksiyonun prototipi şöyledir:
 
-   Örneğin:
+.. code-block:: c
 
-   .. code-block:: c
+   #include <mqueue.h>
 
-      mqd_t mqdes;
+   int mq_send(mqd_t mqdes, const char *msg_ptr, size_t msg_len, unsigned msg_prio);
 
-      if ((mqdes = mq_open(MSGQUEUE_NAME, O_WRONLY|O_CREAT, S_IRUSR|S_IWUSR|S_IRGRP|S_IROTH, NULL)) == -1)
-          exit_sys("mq_open");
+Fonksiyonun birinci parametresi mesaj kuyruğunun betimleyicisini belirtir. Fonksiyonun ikinci parametresi
+mesajın bilgilerinin adresini almaktadır. Ancak bu parametrenin ``char`` bir gösterici olduğuna dikkat
+ediniz. Eğer mesaj başka türlere ilişkinse tür dönüştürmesinin yapılması gerekmektedir. Üçüncü parametre
+gönderilecek mesajın uzunluğunu, dördüncü parametre ise mesajın öncelik derecesini belirtmektedir. Bu
+öncelik derecesi ``>= 0`` bir değer olarak girilmelidir. POSIX mesaj kuyruklarında öncelik derecesi yüksek 
+olan mesajlar FIFO sırasına göre önce alınmaktadır. Bu mesaj kuyruklarının klasik Sistem V mesaj kuyruklarında
+olduğu gibi belli bir öncelik derecesine sahip mesajları alabilme yeteneği yoktur. Buradaki öncelik
+derecesinin ``<limits.h>`` içerisindeki ``MQ_PRIO_MAX`` değerinden küçük olması gerekmektedir.
+``MQ_PRIO_MAX`` değeri ise işletim sistemlerini yazanlar tarafından belirlenmektedir. Ancak bu değer
+``_POSIX_MQ_PRIO_MAX`` (``32``) değerinden düşük olamaz. Yani başka bir deyişle buradaki desteklenen değer
+``32``'den küçük olamamaktadır. (Mevcut Linux sistemlerinde bu değer ``32768`` biçimindedir.)
 
-2) POSIX mesaj kuyruğuna mesaj yollamak için ``mq_send`` fonksiyonu kullanılmaktadır. Fonksiyonun prototipi şöyledir:
+Fonksiyon başarı durumunda ``0`` değerine, başarısızlık durumunda ``-1`` değerine geri döner ve ``errno`` 
+değişkeni uygun biçimde set edilir.
 
-   .. code-block:: c
+``mq_send`` fonksiyonu ile ``0`` uzunlukta mesaj gönderilebilmektedir. Ancak bu durumda fonksiyonun ikinci
+parametresine geçerli bir adresin geçilmesi gerekir.
 
-      #include <mqueue.h>
+POSIX mesaj kuyruklarının yukarıda da belirttiğimiz gibi belli limitleri vardır. Eğer mesaj kuyruğu dolarsa
+``mq_send`` fonksiyonu blokeye yol açmaktadır. Ancak açış sırasında ``O_NONBLOCK`` bayrağı belirtilmişse
+``mq_send`` fonksiyonu kuyruk doluysa blokeye yol açmaz, kuyruğa hiçbir şey yazmadan başarısızlıkla (``-1``
+değeriyle) geri döner ve ``errno`` değişkeni ``EAGAIN`` değeri ile set edilir.
 
-      int mq_send(mqd_t mqdes, const char *msg_ptr, size_t msg_len, unsigned msg_prio);
+Örneğin:
 
-   Fonksiyonun birinci parametresi mesaj kuyruğunun betimleyicisini belirtir. Fonksiyonun ikinci parametresi
-   mesajın bilgilerinin adresini almaktadır. Ancak bu parametrenin ``void`` bir adres olmadığına dikkat
-   ediniz. Eğer mesaj başka türlere ilişkinse tür dönüştürmesinin yapılması gerekmektedir. Üçüncü parametre
-   gönderilecek mesajın uzunluğunu, dördüncü parametre ise mesajın öncelik derecesini belirtmektedir. Bu
-   öncelik derecesi ``>= 0`` bir değer olarak girilmelidir. POSIX mesaj kuyruklarında öncelik derecesi yüksek 
-   olan mesajlar FIFO sırasına göre önce alınmaktadır. Bu mesaj kuyruklarının klasik Sistem V mesaj kuyruklarında
-   olduğu gibi belli bir öncelik derecesine sahip mesajları alabilme yeteneği yoktur. Buradaki öncelik
-   derecesinin ``<limits.h>`` içerisindeki ``MQ_PRIO_MAX`` değerinden küçük olması gerekmektedir.
-   ``MQ_PRIO_MAX`` değeri ise işletim sistemlerini yazanlar tarafından belirlenmektedir. Ancak bu değer
-   ``_POSIX_MQ_PRIO_MAX`` (32) değerinden düşük olamaz. Yani başka bir deyişle buradaki desteklenen değer
-   32'den küçük olamamaktadır. (Mevcut Linux sistemlerinde bu değer 32768 biçimindedir.)
+.. code-block:: c
 
-   Fonksiyon başarı durumunda ``0`` değerine, başarısızlık durumunda ``-1`` değerine geri döner ve ``errno`` 
-   değişkeni uygun biçimde set edilir.
+    for (int i = 0; i < 100; ++i) {
+        if (mq_send(mqdes, (const char *)&i, sizeof(int), 0) == -1)
+            exit_sys("mq_send");
+    }
 
-   ``mq_send`` fonksiyonu ile 0 uzunlukta mesaj gönderilebilmektedir. Ancak bu durumda fonksiyonun ikinci
-   parametresine geçerli bir adresin geçilmesi gerekmektedir.
+Burada ``0``'dan ``100``'e kadar ``100`` tane ``int`` değer mesaj kuyruğuna mesaj olarak yazılmıştır.
 
-   POSIX mesaj kuyruklarının yukarıda da belirttiğimiz gibi belli limitleri vardır. Eğer mesaj kuyruğu dolarsa
-   ``mq_send`` fonksiyonu blokeye yol açmaktadır. Ancak açış sırasında ``O_NONBLOCK`` bayrağı belirtilmişse
-   ``mq_send`` fonksiyonu kuyruk doluysa blokeye yol açmaz, kuyruğa hiçbir şey yazmadan başarısızlıkla (``-1``
-   değeriyle) geri döner ve ``errno`` ``EAGAIN`` değeri ile set edilir.
+Mesaj kuyruklarının kendi içerisinde bir senkronizasyon da içerdiğine dikkat ediniz. Kuyruğa yazan taraf
+kuyruk dolarsa (Linux'taki varsayılan değerin ``10`` olduğunu anımsayınız) blokede beklemektedir. Ta ki diğer
+taraf kuyruktan mesajı alıp kuyrukta yer açana kadar.
 
-   Örneğin:
+| **3.** POSIX mesaj kuyruklarından mesaj almak için ``mq_receive`` fonksiyonu kullanılmaktadır. Fonksiyonun
+  prototipi şöyledir:
 
-   .. code-block:: c
+.. code-block:: c
 
-      for (int i = 0; i < 100; ++i) {
-          if (mq_send(mqdes, (const char *)&i, sizeof(int), 0) == -1)
-              exit_sys("mq_send");
-      }
+    #include <mqueue.h>.
 
-   Burada 0'dan 100'e kadar 100 tane ``int`` değer mesaj kuyruğuna mesaj olarak yazılmıştır.
+    ssize_t mq_receive(mqd_t mqdes, char *msg_ptr, size_t msg_len, unsigned *msg_prio);
 
-   Mesaj kuyruklarının kendi içerisinde bir senkronizasyon da içerdiğine dikkat ediniz. Kuyruğa yazan taraf
-   kuyruk dolarsa (Linux'taki default değerin 10 olduğunu anımsayınız) blokede beklemektedir. Ta ki diğer
-   taraf kuyruktan mesajı alıp kuyrukta yer açana kadar.
+Fonksiyonun birinci parametresi ``mq_open`` fonksiyonundan elde edilen mesaj kuyruğu betimleyicisidir.
+İkinci parametre mesajın yerleştirileceği adresi belirtmektedir. Yine bu parametrenin ``char`` türden bir 
+gösterici olduğuna dikkat ediniz. Yani ``char`` türünden farklı bir adres buraya geçilecekse tür dönüştürmesi 
+uygulanmalıdır. Üçüncü parametre, ikinci parametredeki mesajın yerleştirileceği alanın uzunluğunu belirtmektedir. 
+Ancak dikkat edilmesi gereken nokta buradaki uzunluk değerinin mesaj kuyruğundaki ``mq_msgsize`` değerinden 
+küçük olmaması gerektiğidir. Eğer bu parametreye girilen değer mesaj kuyruğuna ilişkin ``mq_msgsize`` değerinden 
+küçük ise fonksiyon hemen başarısız olmaktadır. Bu durumda ``errno`` değişkeni ``EMSGSIZE`` değeri ile set 
+edilmektedir. Peki bu değeri ``mq_receive`` fonksiyonunu uygulayacak programcı nasıl bilecektir? Eğer kuyruğu 
+kendisi yaratmışsa ve yaratım sırasında ``mq_attr`` parametresiyle özellik belirtmişse programcı zaten bunu 
+biliyor durumdadır. Ancak genellikle ``mq_receive`` fonksiyonunu kullanan programcılar bunu bilmezler. 
+Çünkü genellikle kuyruk ``mq_receive`` yapan programcı tarafından yaratılmamıştır ya da kuyruk default 
+özelliklerle yaratılmıştır. Bu durumda mecburen programcı ``mq_getattr`` fonksiyonu ile bu bilgiyi elde etmek 
+zorunda kalır. Tabii bu işlem programın çalışma zamanında yapıldığına göre programcının mesajın yerleştirileceği 
+alanı da ``malloc`` fonksiyonu ile dinamik bir biçimde tahsis etmesi gerekir. ``mq_receive`` fonksiyonunun son
+parametresi kuyruktan alınan mesajın öncelik derecesinin yerleştirileceği ``unsigned int`` türden nesnenin
+adresini almaktadır. Ancak bu parametre ``NULL`` adres biçiminde geçilebilir. Bu durumda fonksiyon mesajın
+öncelik derecesini yerleştirmez.
 
-3) POSIX mesaj kuyruklarından mesaj almak için ``mq_receive`` fonksiyonu kullanılmaktadır. Fonksiyonun
-   prototipi şöyledir:
+mq_receive fonksiyonu başarı durumunda kuyruktaki mesajın uzunluğu ile, başarısızlık durumunda ``-1`` ile geri dönmektedir
+ve ``errno`` değişkeni uygun biçimde set edilmektedir. Karşı taraf kuyruğa ``0`` uzunluklu mesaj bırakmışsa
+``mq_receive`` fonksiyonu ``0`` ile geri dönebilmektedir. Ancak bu durumda yine tamponun yukarıda belirttiğimiz
+uzunlukta yaratılmış olması gerekmektedir.
 
-   .. code-block:: c
+Örneğin:
 
-      #include <mqueue.h>
+.. code-block:: c
 
-      ssize_t mq_receive(mqd_t mqdes, char *msg_ptr, size_t msg_len, unsigned *msg_prio);
+    char buf[MAX_MSG_SIZE];
+    /* ... */
 
-   Fonksiyonun birinci parametresi ``mq_open`` fonksiyonundan elde edilen mesaj kuyruğu betimleyicisidir.
-   İkinci parametre mesajın yerleştirileceği adresi belirtmektedir. Yine bu parametrenin ``void`` bir
-   gösterici olmadığına ``char`` türden bir gösterici olduğuna dikkat ediniz. Yani ``char`` türünden farklı
-   bir adres buraya geçilecekse tür dönüştürmesi uygulanmalıdır. Üçüncü parametre, ikinci parametredeki
-   mesajın yerleştirileceği alanın uzunluğunu belirtir. Ancak dikkat edilmesi gereken nokta buradaki uzunluk
-   değerinin mesaj kuyruğundaki ``mq_msgsize`` değerinden küçük olmaması gerektiğidir. Eğer bu parametreye
-   girilen değer mesaj kuyruğuna ilişkin ``mq_msgsize`` değerinden küçük ise fonksiyon hemen başarısız
-   olmaktadır. Bu durumda ``errno`` değişkeni ``EMSGSIZE`` değeri ile set edilmektedir. Peki bu değeri
-   ``mq_receive`` fonksiyonunu uygulayacak programcı nasıl bilecektir? Eğer kuyruğu kendisi yaratmışsa ve
-   yaratım sırasında ``mq_attr`` parametresiyle özellik belirtmişse programcı zaten bunu biliyor durumdadır.
-   Ancak genellikle ``mq_receive`` fonksiyonunu kullanan programcılar bunu bilmezler. Çünkü genellikle kuyruk
-   ``mq_receive`` yapan programcı tarafından yaratılmamıştır ya da kuyruk default özelliklerle yaratılmıştır.
-   Bu durumda mecburen programcı ``mq_getattr`` fonksiyonu ile bu bilgiyi elde etmek zorunda kalır. Tabii bu
-   işlem programın çalışma zamanında yapıldığına göre programcının mesajın yerleştirileceği alanı da
-   ``malloc`` fonksiyonu ile dinamik bir biçimde tahsis etmesi gerekir. ``mq_receive`` fonksiyonunun son
-   parametresi kuyruktan alınan mesajın öncelik derecesinin yerleştirileceği ``unsigned int`` türden nesnenin
-   adresini almaktadır. Ancak bu parametre ``NULL`` adres biçiminde geçilebilir. Bu durumda fonksiyon mesajın
-   öncelik derecesini yerleştirmez.
+    if (mq_receive(mqdes, buf, MAX_MSG_SIZE, NULL) == -1)
+            exit_sys("mq_receive");
 
-   Fonksiyon başarı durumunda kuyruktaki mesajın uzunluğu ile, başarısızlık durumunda ``-1`` ile geri dönmektedir
-   ve ``errno`` değişkeni uygun biçimde set edilmektedir. Karşı taraf kuyruğa 0 uzunluklu mesaj bırakmışsa
-   ``mq_receive`` fonksiyonu ``0`` ile geri dönebilmektedir. Ancak bu durumda yine tamponun yukarıda belirttiğimiz
-   uzunlukta yaratılmış olması gerekmektedir.
+Burada biz mesajın önceliğini almak istemedik. Bu nedenle son parametreye ``NULL`` adres geçtik. Tampon
+uzunluğunu ``MAX_MSG_SIZE`` değeri ile temsil ettik. Aslında yukarıda da belirttiğimiz gibi ``mq_receive``
+uyguladığımız noktada bizim tampon uzunluğunu biliyor durumda olmamız gerekir.
 
-   Örneğin:
+``mq_receive`` fonksiyonu kuyrukta hiç mesaj yoksa blokesiz modda çalışılmıyorsa blokeye yol açmaktadır.
+Bloke mesaj kuyruğuna diğer tarafın (ya da tarafların) mesaj bırakmasıyla sonlanmaktadır.
 
-   .. code-block:: c
+| **4.** Peki POSIX mesaj kuyruklarında mesaj haberleşmesi nasıl sonlandırılacaktır? Burada karşı taraf
+  betimleyiciyi kapattığında diğer taraf bunu anlayamamaktadır. O halde haberleşmenin sonlanması için
+  gönderen tarafın özel bir mesajı göndermesi ya da ``0`` uzunlukta bir mesajı göndermesi gerekir. Eğer gönderen 
+  taraf ``0`` uzunluklu mesaj gönderirse alan taraftaki ``mq_receive`` fonksiyonu ``0`` ile geri dönecek ve alan taraf
+  haberleşmenin bittiğini anlayabilecektir.
 
-      char buf[MAX_MSG_SIZE];
-      ...
-      if (mq_receive(mqdes, buf, MAX_MSG_SIZE, NULL) == -1)
-              exit_sys("mq_receive");
-
-   Burada biz mesajın önceliğini almak istemedik. Bu nedenle son parametreye ``NULL`` adres geçtik. Tampon
-   uzunluğunu ``MAX_MSG_SIZE`` değeri ile temsil ettik. Aslında yukarıda da belirttiğimiz gibi ``mq_receive``
-   uyguladığımız noktada bizim tampon uzunluğunu biliyor durumda olmamız gerekir.
-
-   ``mq_receive`` fonksiyonu kuyrukta hiç mesaj yoksa blokesiz modda çalışılmıyorsa blokeye yol açmaktadır.
-   Bloke mesaj kuyruğuna diğer tarafın (ya da tarafların) mesaj bırakmasıyla sonlanmaktadır.
-
-4) Peki POSIX mesaj kuyruklarında mesaj haberleşmesi nasıl sonlandırılacaktır? Burada karşı taraf
-   betimleyiciyi kapattığında diğer taraf bunu anlayamamaktadır. O halde haberleşmenin sonlanması için
-   gönderen tarafın özel bir mesajı göndermesi ya da 0 uzunlukta bir mesajı göndermesi gerekir. Eğer 0
-   uzunluklu mesaj gönderilirse alan tarafta ``mq_receive`` fonksiyonu 0 ile geri dönecek ve alan taraf
-   haberleşmenin bittiğini anlayabilecektir.
-
-5) POSIX mesaj kuyruğu ile işlemler bitince programcı mesaj kuyruğunu ``mq_close`` fonksiyonu ile
+| **5.** POSIX mesaj kuyruğu ile işlemler bitince programcı mesaj kuyruğunu ``mq_close`` fonksiyonu ile
    kapatmalıdır. Fonksiyonun prototipi şöyledir:
 
-   .. code-block:: c
+.. code-block:: c
 
-      #include <mqueue.h>
+    #include <mqueue.h>
 
-      int mq_close(mqd_t mqdes);
+    int mq_close(mqd_t mqdes);
 
-   Fonksiyon parametre olarak mesaj kuyruğu betimleyicisini alır. Başarı durumunda 0 değerine, başarısızlık
-   durumunda -1 değerine geri döner. Her şeyin doğru yapıldığına inanılıyorsa başarının kontrol edilmesine
-   gerek yoktur.
+Fonksiyon parametre olarak mesaj kuyruğu betimleyicisini alır, başarı durumunda ``0`` değerine, başarısızlık
+durumunda ``-1`` değerine geri döner. Her şeyin doğru yapıldığına inanılıyorsa başarının kontrol edilmesine
+gerek yoktur.
 
-   Tabii eğer programcı ``mq_close`` fonksiyonunu hiç kullanmazsa proses bittiğinde otomatik olarak kapatma
-   işlemi yapılmaktadır.
+Tabii eğer programcı ``mq_close`` fonksiyonunu hiç kullanmazsa proses bittiğinde otomatik olarak kapatma
+işlemi yapılmaktadır.
 
-6) POSIX mesaj kuyrukları ``mq_unlink`` fonksiyonu ile silinmektedir. Tabii yukarıda da belirttiğimiz gibi
-   mesaj kuyruğu açıkça silinmezse reboot edilene kadar (kernel persistent) yaşamaya ve içerisindeki mesajları
+| **6.** POSIX mesaj kuyrukları ``mq_unlink`` fonksiyonu ile silinmektedir. Tabii yukarıda da belirttiğimiz gibi
+   mesaj kuyruğu açıkça silinmezse sistem reboot edilene kadar (kernel persistent) yaşamaya ve içerisindeki mesajları
    tutmaya devam etmektedir. Bir POSIX mesaj kuyruğu ``mq_unlink`` fonksiyonu ile silindiğinde halen mesaj
    kuyruğunu kullanan programlar varsa onlar kullanmaya devam ederler. Mesaj kuyruğu gerçek anlamda son mesaj
    kuyruğu betimleyicisi kapatıldığında yok edilmektedir. ``mq_unlink`` fonksiyonunun prototipi şöyledir:
 
-   .. code-block:: c
+.. code-block:: c
 
-      #include <mqueue.h>
+    #include <mqueue.h>
 
-      int mq_unlink(const char *name);
+    int mq_unlink(const char *name);
 
-   Fonksiyon mesaj kuyruğunun ismini alır. Başarı durumunda 0 değerine, başarısızlık durumunda -1 değerine geri döner.
+Fonksiyon mesaj kuyruğunun ismini alır, başarı durumunda ``0`` değerine, başarısızlık durumunda ``-1`` değerine geri döner.
 
-   Mesaj kuyruğunu, kuyruğu yaratan tarafın silmesi en normal durumdur. Ancak kuyruğu kimin yarattığı
-   bilinmiyorsa taraflardan biri kuyruğu silebilir. Gönderen taraf az mesaj gönderip kuyruğu silerse
-   gönderilenleri karşı taraf alamayabilir. Bu durumda alan tarafın kuyruğu silmesi daha uygun olur.
+Mesaj kuyruğunu, kuyruğu yaratan tarafın silmesi en normal durumdur. Ancak kuyruğu kimin yarattığı
+bilinmiyorsa taraflardan biri kuyruğu silebilir. Alan taraf daha kuyruğu açmadan gönderen kuyruğu silerse alan taraf 
+gönderilenleri alamayabilir. Bu durumda alan tarafın kuyruğu silmesi daha uygun olur.
+
+Aşaıdaki örnekte gönderen taraf ``0``'dan ``100``'e kadar sayıları kuyruğa mesaj olarak yollamakta, karşı taraf da bunları 
+döngü içerisinde alıp ekrana (``stdout`` dosyasına) yazdırmaktadır:
+
+``posix-msg-prog1.c``
 
 .. code-block:: c
-   :caption: posix-msg-prog1.c
 
    #include <stdio.h>
    #include <stdlib.h>
@@ -1959,10 +1958,9 @@ POSIX mesaj kuyrukları aşağıdaki adımlardan geçilerek kullanılmaktadır:
        if ((mqdes = mq_open(MSGQUEUE_NAME, O_WRONLY|O_CREAT, S_IRUSR|S_IWUSR|S_IRGRP|S_IROTH, &attr)) == -1)
            exit_sys("mq_open");
 
-       for (int i = 0; i < 100; ++i) {
+       for (int i = 0; i < 100; ++i) 
            if (mq_send(mqdes, (const char *)&i, sizeof(int), 0) == -1)
                exit_sys("mq_send");
-       }
 
        mq_close(mqdes);
 
@@ -1975,8 +1973,9 @@ POSIX mesaj kuyrukları aşağıdaki adımlardan geçilerek kullanılmaktadır:
        exit(EXIT_FAILURE);
    }
 
+``posix-msg-prog2.c``
+
 .. code-block:: c
-   :caption: posix-msg-prog2.c
 
    #include <stdio.h>
    #include <stdlib.h>
@@ -2021,13 +2020,11 @@ POSIX mesaj kuyrukları aşağıdaki adımlardan geçilerek kullanılmaktadır:
        exit(EXIT_FAILURE);
    }
 
-0 Uzunluklu Mesajla Haberleşmenin Sonlandırılması
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Yukarıdaki programı ``0`` uzunluklu mesaj ile iletişimi sonlandıracak biçimde yeniden yazalım:
 
-Yukarıdaki programı 0 uzunluklu mesaj ile iletişimi sonlandıracak biçimde yeniden yazalım.
+``posix-msg-prog1.c``
 
 .. code-block:: c
-   :caption: posix-msg-prog1.c
 
    #include <stdio.h>
    #include <stdlib.h>
@@ -2049,10 +2046,9 @@ Yukarıdaki programı 0 uzunluklu mesaj ile iletişimi sonlandıracak biçimde y
        if ((mqdes = mq_open(MSGQUEUE_NAME, O_WRONLY|O_CREAT, S_IRUSR|S_IWUSR|S_IRGRP|S_IROTH, &attr)) == -1)
            exit_sys("mq_open");
 
-       for (int i = 0; i < 100; ++i) {
+       for (int i = 0; i < 100; ++i) 
            if (mq_send(mqdes, (const char *)&i, sizeof(int), 0) == -1)
                exit_sys("mq_send");
-       }
 
        if (mq_send(mqdes, "", 0, 0) == -1)
            exit_sys("mq_send");
@@ -2068,8 +2064,9 @@ Yukarıdaki programı 0 uzunluklu mesaj ile iletişimi sonlandıracak biçimde y
        exit(EXIT_FAILURE);
    }
 
+``posix-msg-prog2.c``
+
 .. code-block:: c
-   :caption: posix-msg-prog2.c
 
    #include <stdio.h>
    #include <stdlib.h>
@@ -2116,16 +2113,16 @@ Yukarıdaki programı 0 uzunluklu mesaj ile iletişimi sonlandıracak biçimde y
        exit(EXIT_FAILURE);
    }
 
-mq_getattr Fonksiyonu
----------------------
+mq_getattr ve mq_setattr Fonksiyonları
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Peki mesajı alan taraf tutacağı tamponun büyüklüğünü nasıl anlayacaktır? Çünkü oluşturulması gereken tampon
-mesaj kuyruğu yaratılırken kullanılan ``struct mq_attr`` yapısının içerisinde belirtilmektedir. Anımsanacağı
+mesaj kuyruğu yaratılırken kullanılan ``mq_attr`` yapısının içerisinde belirtilmektedir. Anımsanacağı
 gibi mesaj kuyruğu yaratılırken ``mq_open`` fonksiyonunda ``mq_attr`` parametresi ``NULL`` geçilirse mesaj
-kuyruğundaki mesaj uzunlukları için default değer alınmaktadır. Her ne kadar Linux sistemlerinde şu anda bu
-default değer 8192 ise de başka sistemlerde ve Linux'ta ileride bunun böyle olacağının bir garantisi yoktur.
+kuyruğundaki mesaj uzunlukları için varsayılan bir değer alınmaktadır. Her ne kadar Linux sistemlerinde şu anda bu
+varsayılan değer ``8192`` ise de başka sistemlerde ve Linux'ta ileride bunun böyle olacağının bir garantisi yoktur.
 Yukarıdaki örnekte olduğu gibi mesaj kuyruğu yaratılırken bu değer programcı tarafından belirleniyorsa zaten
-bu değer bilinmektedir. Ancak ``mq_open`` fonksiyonunda özellik parametresi ``NULL`` geçilebilir. Ya da mesajı
+bu değer bilinmektedir. Ancak ``mq_open`` fonksiyonunda özellik parametresi ``NULL`` geçilebilir ya da mesajı
 okuyacak taraf bunu bilmeyebilir. Bu durumda ``mq_getattr`` fonksiyonu ile mesaj kuyruğunun özelliklerinin
 alınması ve tamponun dinamik bir biçimde orada belirtilen ``mq_msgsize`` değeri kadar oluşturulması gerekir.
 
@@ -2160,12 +2157,6 @@ Fonksiyon başarı durumunda ``0``, başarısızlık durumunda ``-1`` değerine 
    printf("Max message size: %ld\n", attr.mq_msgsize);
    printf("Current number of messages: %ld\n", attr.mq_curmsgs);
 
-POSIX Mesaj Kuyrukları (Devam) ve Sistem V Paylaşılan Bellek Alanları
-=====================================================================
-
-mq_setattr Fonksiyonu
----------------------
-
 Mesaj kuyruğu yaratıldıktan sonra mesaj kuyruğunun özellikleri ``mq_setattr`` fonksiyonu ile değiştirilebilir.
 Fonksiyonun prototipi şöyledir:
 
@@ -2178,26 +2169,27 @@ Fonksiyonun prototipi şöyledir:
 Fonksiyonun birinci parametresi mesaj kuyruğu betimleyicisini belirtir. İkinci parametre yeni özelliklerin
 bulunduğu ``mq_attr`` yapı nesnesinin adresini, üçüncü parametre ise değiştirilmeden önceki mesaj kuyruğu
 özelliklerinin yerleştirileceği yapı nesnesinin adresini almaktadır. Bu parametre ``NULL`` adres olarak
-geçilebilir. Fonksiyon başarı durumunda 0 değerine, başarısızlık durumunda -1 değerine geri dönmektedir.
+geçilebilir. Fonksiyon başarı durumunda ``0`` değerine, başarısızlık durumunda ``-1`` değerine geri dönmektedir.
 ``mq_setattr`` fonksiyonu ile ``mq_attr`` yapısının yalnızca ``flags`` parametresi dikkate alınmaktadır.
 Dolayısıyla değiştirilebilecek tek özellik aslında ``O_NONBLOCK`` bayrağıdır. Yapının diğer elemanları,
 fonksiyon tarafından dikkate alınmamaktadır. (Mesaj kuyruğu yaratıldıktan sonra maksimum mesaj sayısının ya da
 mesaj uzunluklarının değiştirilmesi sorunlu bir işlemdir.)
 
-Öncelikli Mesaj Örneği
-~~~~~~~~~~~~~~~~~~~~~~
+Öncelikli Mesaj Kuyruğu Örneği
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Aşağıdaki örnekte *posix-msg-prio-prog1* programı ``stdin`` dosyasından mesajı ve mesajın öncelik değerini
 alarak mesaj kuyruğuna yazmaktadır. *posix-msg-prio-prog2* programı da mesaj kuyruğundan bu bilgileri alarak
 ``stdout`` dosyasına yazdırmaktadır. Burada öncelikteki yüksek değerlerin yüksek öncelik belirttiğine dikkat
-ediniz. Halbuki klasik Sistem V mesaj kuyruklarında yüksek değerler düşük öncelik belirtmektedir. Bu
+ediniz. (Halbuki klasik Sistem V mesaj kuyruklarında yüksek değerler düşük öncelik belirtmektedir.) Bu
 programları çalıştırırken öncelik testini yapabilmek için önce *posix-msg-prio-prog1* programını çalıştırıp
 kuyruğa çeşitli önceliklerde mesajlar gönderiniz. Sonra *posix-msg-prio-prog2* programını çalıştırıp durumu
-gözleyiniz. Örneğimizde programlarda mesaj kuyruğu default değerlerle yaratılmıştır. Maksimum mesaj uzunluğu
+gözleyiniz. Örneğimizde programlarda mesaj kuyruğu varsayılan değerlerle yaratılmıştır. Maksimum mesaj uzunluğu
 iki programda da ``mq_getattr`` fonksiyonu ile elde edilmiştir.
 
+``posix-msg-prio-prog1.c``
+
 .. code-block:: c
-   :caption: posix-msg-prio-prog1.c
 
    #include <stdio.h>
    #include <stdlib.h>
@@ -2269,8 +2261,9 @@ iki programda da ``mq_getattr`` fonksiyonu ile elde edilmiştir.
        exit(EXIT_FAILURE);
    }
 
+``posix-msg-prio-prog2.c``
+
 .. code-block:: c
-   :caption: posix-msg-prio-prog.c
 
    #include <stdio.h>
    #include <stdlib.h>
@@ -2329,16 +2322,15 @@ iki programda da ``mq_getattr`` fonksiyonu ile elde edilmiştir.
    }
 
 Zaman Aşımlı Gönderme ve Alma
------------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-``mq_send`` ve ``mq_receive`` fonksiyonlarının *zaman aşımlı (timeout)* versiyonları da vardır. Bu zaman
-aşımlı versiyonları kuyruk doluyken ya da boşken blokeyi belirlenen zaman çerçevesinde oluşturur. Eğer bloke
+``mq_send`` ve ``mq_receive`` fonksiyonlarının *zaman aşımlı (timeout)* biçimleri de vardır. Bu zaman
+aşımlı fonksiyonlar kuyruk doluyken ya da boşken blokeyi belirlenen zaman çerçevesinde oluşturur. Eğer bloke
 daha uzun sürerse zaman aşımından dolayı bu fonksiyonlar başarısızlıkla geri döner ve ``errno`` değişkeni
 ``ETIMEDOUT`` ile set edilir. Fonksiyonların prototipleri şöyledir:
 
 .. code-block:: c
 
-   #include <time.h>
    #include <mqueue.h>
 
    int mq_timedsend(mqd_t mqdes, const char *msg_ptr, size_t msg_len,
@@ -2358,9 +2350,9 @@ edilmektedir:
        long tv_nsec;           /* nanoseconds */
    };
 
-Bu yapının amacı *01/01/1970'ten geçen saniye sayısını nanosaniye mertebesinde detaylandırmaktır*. Ancak
-fonksiyonlardaki zaman aşımı değerleri göreli değil mutlaktır. Örneğin biz zaman aşımını 10 saniye tutacaksak
-buraya şimdiden 10 saniye sonraki ``timespec`` değerini girmeliyiz. Bunun için önce ``clock_gettime``
+Bu yapının amacı 01/01/1970'ten geçen saniye sayısını nanosaniye mertebesinde detaylandırmaktır. Ancak
+fonksiyonlardaki zaman aşımı değerleri göreli değil mutlaktır. Örneğin biz zaman aşımını ``10`` saniye tutacaksak
+buraya şimdiden ``10`` saniye sonraki ``timespec`` değerini girmeliyiz. Bunun için önce ``clock_gettime``
 fonksiyonu ile şimdiki zamana ilişkin ``timespec`` değeri elde edilip, sonra o değere belli bir değer toplanıp
 zaman aşımı göreli biçimde oluşturulabilir. ``clock_gettime`` fonksiyonu aynı zamanda standart bir C
 fonksiyonudur. Bu fonksiyondaki saat türünün ``CLOCK_REALTIME`` alınması uygun olur. ``clock_gettime``
