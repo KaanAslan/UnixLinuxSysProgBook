@@ -472,8 +472,8 @@ yapılmaktadır. *shm-prog2* programı yaratılmış olan paylaşılan bellek al
         exit(EXIT_FAILURE);
     }
 
-Sistem V Paylaşılan Bellek Alanına İlişkin Limitler
----------------------------------------------------
+Sistem V (XSI) Paylaşılan Bellek Alanına İlişkin Limitler
+---------------------------------------------------------
 
 Her ne kadar POSIX standartlarında belirtilmiş olmasa da işletim sistemleri, paylaşılan bellek alanları için
 çeşitli sınır değerler oluşturmaktadır. Linux sistemlerinde paylaşılan bellek alanlarına ilişkin sınırlar
