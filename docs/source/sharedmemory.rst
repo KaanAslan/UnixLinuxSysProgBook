@@ -1,6 +1,6 @@
-==============================================
-**Paylaşılan Bellek Alanları (Shared Memory)**
-==============================================
+==============================
+**Paylaşılan Bellek Alanları**
+==============================
 
 Diğer önemli bir proseslerarası haberleşme yöntemi de *paylaşılan bellek alanları (shared memory)* denilen
 yöntemdir. Paylaşılan bellek alanlarında işletim sistemi iki prosesin sayfa tablosundaki farklı sanal sayfa
@@ -26,212 +26,204 @@ bellek alanlarını* göreceğiz.
 Sistem V (XSI) Paylaşılan Bellek Alanları
 =========================================
 
-Klasik Sistem V (XSI) paylaşılan bellek alanları aşağıdaki adımlardan geçilerek oluşturulmaktadır:
+Klasik Sistem V (XSI) paylaşılan bellek alanları tipik olarak aşağıdaki adımlardan geçilerek oluşturulmaktadır:
 
-shmget Fonksiyonu
------------------
+| **1.** Paylaşılan bellek alanı ``shmget`` fonksiyonu ile anahtar verilerek yaratılır ya da zaten yaratılmış olan
+  paylaşılan bellek alanı açılır. Yine ID değerleri sistem genelinde tektir. Yani ``shmget`` fonksiyonunun
+  verdiği ID değeri diğer prosesler tarafından biliniyorsa erişim hakları da uygunsa doğrudan kullanılabilir.
+  ``shmget`` fonksiyonunun prototipi şöyledir:
 
-1) Paylaşılan bellek alanı ``shmget`` fonksiyonu ile anahtar verilerek yaratılır ya da zaten yaratılmış olan
-   paylaşılan bellek alanı açılır. Yine ID değerleri sistem genelinde tektir. Yani ``shmget`` fonksiyonunun
-   verdiği ID değeri diğer prosesler tarafından biliniyorsa erişim hakları da uygunsa doğrudan kullanılabilir.
-   ``shmget`` fonksiyonunun prototipi şöyledir:
+.. code-block:: c
 
-   .. code-block:: c
+  #include <sys/shm.h>
 
-      #include <sys/shm.h>
+  int shmget(key_t key, size_t size, int shmflg);
 
-      int shmget(key_t key, size_t size, int shmflg);
+Fonksiyonun birinci parametresi yine paylaşılan bellek alanının anahtar değerini belirtir. Aynı anahtar
+için aynı ID değerleri elde edilmektedir. Fonksiyonun ikinci parametresi yaratılacak paylaşılan bellek
+alanının büyüklüğünü belirtmektedir. Bu büyüklük normal olarak sayfa katlarına ilişkin bir değer olarak
+girilir. Ancak POSIX standartları bunu zorunlu hale getirmemiştir. Örneğin biz bu büyüklüğü 5000 olarak
+girdiğimizde sayfa büyüklüğü 4096 byte ise işletim sistemi 4096'lık iki sayfayı eşler. Dolayısıyla
+genellikle burada girilen değer sayfa katlarına bakılarak yukarıya doğru yuvarlanmaktadır. (Yani biz bu
+değeri örneğin Linux sistemlerinde 5000 girsek de fonksiyon sistem 2 \* 4096 = 8192 girmişiz gibi işlem
+uygulamaktadır.) Yukarıda da belirttiğimiz gibi buradaki büyüklüğün sayfa katlarına yukarıya doğru
+yuvarlanması POSIX standartlarında belirtilmemiştir. Ancak Linux dokümanlarında (Linux *man* sayfalarında)
+belirtilmiştir. Fonksiyonun son parametresi, IPC nesnesinin erişim haklarını ve yaratım bayraklarını
+belirtmektedir. Yaratım bayrakları tıpkı ``msgget`` fonksiyonunda olduğu gibi ``IPC_CREAT``, ya da
+``IPC_CREAT|IPC_EXCL`` bayraklarından oluşturulabilir. ``IPC_CREAT`` bayrağı girilmişse nesnenin
+yaratılması söz konusu olacağı için nesnenin erişim hakları da belirtilmelidir. Eğer paylaşılan bellek alanı
+zaten yaratılmışsa bu parametrede belirtilen erişim hakları dikkate alınmamaktadır. Bu parametre 0
+geçilebilir. Bu durumda fonksiyonun başarılı olması için paylaşılan bellek alanının yaratılmış olması
+gerekir. Görüldüğü gibi bu parametrenin ``msgget`` fonksiyonundaki ilgili parametreden bir farkı yoktur.
+Erişim hakları ``S_IXXX`` sembolik sabitleriyle oluşturulabilir ya da POSIX 2008 ve sonrasında doğrudan
+sayısal değerlerle oluşturulabilir. Yine tıpkı ``msgget`` fonksiyonunda olduğu gibi birinci parametreye
+``IPC_PRIVATE`` değeri geçilebilir. Bu durumda nesne çakışmayan bir anahtarla yaratılır ve IPC nesnesinin
+ID değeri elde edilir. Bu ID değeri, diğer proseslere gönderilirse onlar bu IPC nesnesini doğrudan
+kullanabilirler.
 
-   Fonksiyonun birinci parametresi yine paylaşılan bellek alanının anahtar değerini belirtir. Aynı anahtar
-   için aynı ID değerleri elde edilmektedir. Fonksiyonun ikinci parametresi yaratılacak paylaşılan bellek
-   alanının büyüklüğünü belirtmektedir. Bu büyüklük normal olarak sayfa katlarına ilişkin bir değer olarak
-   girilir. Ancak POSIX standartları bunu zorunlu hale getirmemiştir. Örneğin biz bu büyüklüğü 5000 olarak
-   girdiğimizde sayfa büyüklüğü 4096 byte ise işletim sistemi 4096'lık iki sayfayı eşler. Dolayısıyla
-   genellikle burada girilen değer sayfa katlarına bakılarak yukarıya doğru yuvarlanmaktadır. (Yani biz bu
-   değeri örneğin Linux sistemlerinde 5000 girsek de fonksiyon sistem 2 \* 4096 = 8192 girmişiz gibi işlem
-   uygulamaktadır.) Yukarıda da belirttiğimiz gibi buradaki büyüklüğün sayfa katlarına yukarıya doğru
-   yuvarlanması POSIX standartlarında belirtilmemiştir. Ancak Linux dokümanlarında (Linux *man* sayfalarında)
-   belirtilmiştir. Fonksiyonun son parametresi, IPC nesnesinin erişim haklarını ve yaratım bayraklarını
-   belirtmektedir. Yaratım bayrakları tıpkı ``msgget`` fonksiyonunda olduğu gibi ``IPC_CREAT``, ya da
-   ``IPC_CREAT|IPC_EXCL`` bayraklarından oluşturulabilir. ``IPC_CREAT`` bayrağı girilmişse nesnenin
-   yaratılması söz konusu olacağı nesnenin erişim hakları da belirtilmelidir. Eğer paylaşılan bellek alanı
-   zaten yaratılmışsa bu parametrede belirtilen erişim hakları dikkate alınmamaktadır. Bu parametre 0
-   geçilebilir. Bu durumda fonksiyonun başarılı olması için paylaşılan bellek alanının yaratılmış olması
-   gerekir. Görüldüğü gibi bu parametrenin ``msgget`` fonksiyonundaki ilgili parametreden bir farkı yoktur.
-   Erişim hakları ``S_IXXX`` sembolik sabitleriyle oluşturulabilir ya da POSIX 2008 ve sonrasında doğrudan
-   sayısal değerlerle oluşturulabilir. Yine tıpkı ``msgget`` fonksiyonunda olduğu gibi birinci parametreye
-   ``IPC_PRIVATE`` değeri geçilebilir. Bu durumda nesne çakışmayan bir anahtarla yaratılır ve IPC nesnesinin
-   ID değeri elde edilir. Bu ID değeri, diğer proseslere gönderilirse onlar bu IPC nesnesini doğrudan
-   kullanabilirler.
+``shmget`` fonksiyonu başarı durumunda IPC nesnesinin ID değerine geri dönmektedir. Elde edilen bu ID değeri 
+yine sistem genelinde paylaşılan bellek alanları içerisinde tek olan (unique) bir değer belirtmektedir. 
+Bu ID değeri başka proseslere gönderilirse onlar tarafından da kullanılabilir. Fonksiyon başarısız olursa ``-1`` 
+değerine geri döner ve ``errno`` değişkeni uygun biçimde set edilmektedir. Linux'ta, fonksiyonun son parametresinde 
+Linux'a özgü birkaç standart olmayan bayrak da kullanılabilmektedir. Biz kursumuzda Linux'a özgü olan bu bayraklardan 
+bahsetmeyeceğiz. Bu bayrakları ilgili *man* sayfalarından inceleyebilirsiniz.
 
-   ``shmget`` fonksiyonu başarı durumunda IPC nesnesinin ID değerine, başarısızlık durumunda -1 değerine geri
-   dönmektedir. Elde edilen bu ID değeri yine sistem genelinde paylaşılan bellek alanları içerisinde tek olan
-   (unique) bir değer belirtmektedir. Bu ID değeri başka proseslere gönderilirse onlar tarafından da
-   kullanılabilir. Fonksiyon başarısız olursa -1 değerine geri döner ve ``errno`` değişkeni uygun biçimde set
-   edilir. Linux'ta, fonksiyonun son parametresinde Linux'a özgü birkaç standart olmayan bayrak da
-   kullanılabilmektedir. Biz kursumuzda Linux'a özgü olan bu bayraklardan bahsetmeyeceğiz. Bu bayrakları
-   ilgili *man sayfalarından* inceleyebilirsiniz.
+Sistemde o ana kadar yaratılmış olan paylaşılan bellek alanlarını *ipcs* komutuyla ``-m`` seçeneğini
+kullanarak görüntüleyebiliriz. (*ipcs* komutunda seçenek kullanılmazsa tüm Sistem V (XSI) IPC nesnelerinin
+hepsinin görüntülendiğini anımsayınız.) Örneğin:
 
-   Yine sistemde o anda yaratılmış olan paylaşılan bellek alanları *ipcs* komutuyla ``-m`` seçeneği
-   kullanılarak görüntülenebilir. (*ipcs* komutunda seçenek kullanılmazsa tüm Sistem V (XSI) IPC nesnelerinin
-   hepsinin görüntülendiğini anımsayınız.) Örneğin:
+.. code-block:: console
 
-   .. code-block:: console
+  $ ipcs -m
 
-      $ ipcs -m
+  ----- Paylaşımlı Bellek Bölütleri -----
+  anahtar    shmid      sahibi     izinler    bayt       ekSayısı durum
+  0x00000000 98305      kaan       600        4194304    2          hedef
+  0x00000000 98321      kaan       600        524288     2          hedef
+  0x00000000 19         kaan       600        67108864   2          hedef
+  0x00000000 65556      kaan       600        524288     2          hedef
+  0x00000000 131099     kaan       606        10437756   2          hedef
+  0x00000000 131100     kaan       606        10437756   2          hedef
+  0x00012345 131101     kaan       644        4096       0
+  0x00000000 65570      kaan       600        4194304    2          hedef
+  0x00000000 51         kaan       600        4194304    2          hedef
+  0x00000000 59         kaan       600        524288     2          hedef
 
-      ----- Paylaşımlı Bellek Bölütleri -----
-      anahtar    shmid      sahibi     izinler    bayt       ekSayısı durum
-      0x00000000 98305      kaan       600        4194304    2          hedef
-      0x00000000 98321      kaan       600        524288     2          hedef
-      0x00000000 19         kaan       600        67108864   2          hedef
-      0x00000000 65556      kaan       600        524288     2          hedef
-      0x00000000 131099     kaan       606        10437756   2          hedef
-      0x00000000 131100     kaan       606        10437756   2          hedef
-      0x00012345 131101     kaan       644        4096       0
-      0x00000000 65570      kaan       600        4194304    2          hedef
-      0x00000000 51         kaan       600        4194304    2          hedef
-      0x00000000 59         kaan       600        524288     2          hedef
+Aslında daha önceden de belirttiğimiz gibi *ipcs* komutu bu bilgileri ``/proc/sysvipc`` dizinindeki üç
+dosyadan elde etmektedir. Klasik Sistem V (XSI) paylaşılan bellek alanları için ``/proc/sysvipc/shm`` dosyası
+kullanılmaktadır. Örneğin:
 
-   Aslında daha önceden de belirttiğimiz gibi *ipcs* komutu bu bilgileri ``/proc/sysvipc`` dizinindeki üç
-   dosyadan elde etmektedir. Klasik Sistem V paylaşılan bellek alanları için ``/proc/sysvipc/shm`` dosyası
-   kullanılmaktadır. Örneğin:
+.. code-block:: console
 
-   .. code-block:: console
+  $ cat /proc/sysvipc/shm
 
-      $ cat /proc/sysvipc/shm
+``shmget`` fonksiyonunun çağrısına şöyle bir örnek verebiliriz:
 
-   ``shmget`` fonksiyonunun çağrısına şöyle bir örnek verebiliriz:
+.. code-block:: c
 
-   .. code-block:: c
+  int shmid;
+  /* ... */
 
-      int shmid;
-      /* ... */
+  if ((shmid = shmget(SHM_KEY, 4096, IPC_CREAT|S_IRUSR|S_IWUSR|S_IRGRP|SI_IROTH)) == -1)
+      exit_sys("shmget");
 
-      if ((shmid = shmget(SHM_KEY, 4096, IPC_CREAT|S_IRUSR|S_IWUSR|S_IRGRP|SI_IROTH)) == -1)
-          exit_sys("shmget");
+| **2.** Bundan sonra sanal bellek alanı nesnesinin prosesin sanal bellek alanında oluşturulması gerekir. Buna
+  klasik Sistem V (XSI) paylaşılan bellek alanları terminolojisinde "paylaşılan bellek alanının prosesin 
+  sanal bellek alanına iliştirilmesi (*attach* edilmesi)" denilmektedir. Bu işlem sırasında işletim sistemi 
+  ilgili prosesin sayfa tablosunda bu paylaşılan bellek alanına erişmekte kullanılacak sanal adresi oluşturmaktadır. 
+  Bu işlem ``shmat`` fonksiyonuyla yapılmaktadır. (İsimdeki *at* eki *attach* sözcüğünden kısaltmadır.) ``shmat`` 
+  fonksiyonunun prototipi şöyledir:
 
-2) Bundan sonra sanal bellek alanı nesnesinin prosesin sanal bellek alanında oluşturulması gerekir. Buna
-   klasik Sistem V (XSI) paylaşılan bellek alanları terminolojisinde *paylaşılan bellek alanının attach
-   edilmesi* denilmektedir. Bu işlem sırasında işletim sistemi ilgili prosesin sayfa tablosunda bu paylaşılan
-   bellek alanına erişmede kullanılacak sanal adresi oluşturmaktadır. Bu işlem ``shmat`` fonksiyonuyla
-   yapılmaktadır. (İsimdeki *at* eki *attach* sözcüğünden kısaltmadır.) ``shmat`` fonksiyonunun prototipi
-   şöyledir:
+.. code-block:: c
 
-   .. code-block:: c
+  #include <sys/shm.h>
 
-      #include <sys/shm.h>
+  void *shmat(int shmid, const void *shmaddr, int shmflg);
 
-      void *shmat(int shmid, const void *shmaddr, int shmflg);
+Fonksiyonun birinci parametresi paylaşılan bellek alanının ID'sini, ikinci parametresi önerilen (preferred) 
+sanal adresi belirtmektedir. Programcı işletim sistemine "şu sanal adres yoluyla
+paylaşılan bellek alanına erişmek istiyorum" diyebilmektedir. Ancak programcının önerdiği adres
+kullanılıyor olabilir ya da işletim sistemi tarafından kullanılamaz bir adres olabilir. Bu durumda
+fonksiyon başarısız olur. Bu parametre için ``NULL`` adres geçilebilir. Bu durumda, işletim sistemi paylaşılan
+bellek alanına erişmek için kullanılacak sanal adresi kendisi tespit eder. Normal olarak bu adresin sayfa
+katlarında olması beklenmektedir. Ancak programcı bu adresi sayfa katları olarak vermezse ve fonksiyonun
+üçüncü parametresinde ``SHM_RND`` bayrağını kullanırsa bu durumda programcının verdiği adres sayfa
+katlarına aşağıya doğru yuvarlanmaktadır. Örneğin programcı ikinci parametreye ``0x4A6C324`` biçiminde bir
+adres girmiş olsun ve sayfa büyüklüğünün ``4096`` olduğunu varsayalım. Eğer fonksiyonun son parametresi ``SHM_RND`` 
+olarak girilirse bu adres ``4096``'nın katlarına aşağıya doğru yuvarlanmaktadır. Yani bu durumda adres ``0x4A6C000``
+biçimine dönüştürülecektir. Tabii programcının verdiği adres sayfa katlarında olsa bile işletim sistemi tarafından 
+kabul edilmeyebilir. Çünkü sanal adres alanı içerisinde özel bölgeler, kullanılmayan alanlar bulunabilir, verilen adres proses
+tarafından zaten tahsis edilmiş olabilir. Eğer ikinci parametreye bir adres girilirse ve bu adres sayfa
+katlarında değilse, üçüncü parametrede de ``SHM_RND`` girilmezse fonksiyon başarısız olacaktır. POSIX
+standartlarında sayfa katları yerine, ``SHMLBA`` sembolik sabiti kullanılmıştır. Yani standartlar anlatımı *SHMLBA
+katlarına aşağıya yuvarlama* biçiminde ifade etmektedir. ``SHMLBA`` sembolik sabiti ``<sys/shm.h>``
+içerisinde bildirilmiştir ve tipik olarak zaten sayfa uzunluğunu belirtmektedir.
 
-   Fonksiyonun birinci parametresi paylaşılan bellek alanının ID'sini belirtmektedir. Fonksiyonun ikinci
-   parametresi önerilen (preferred) sanal adresi belirtir. Programcı işletim sistemine *şu sanal adres yoluyla
-   paylaşılan bellek alanına erişmek istiyorum* diyebilmektedir. Ancak programcının önerdiği adres
-   kullanılıyor olabilir ya da işletim sistemi tarafından kullanılamaz bir adres olabilir. Bu durumda
-   fonksiyon başarısız olur. Bu parametre ``NULL`` adres geçilebilir. Bu durumda, işletim sistemi paylaşılan
-   bellek alanına erişmek için kullanılacak sanal adresi kendisi tespit eder. Normal olarak bu adresin sayfa
-   katlarında olması beklenmektedir. Ancak programcı bu adresi sayfa katları olarak vermezse ve fonksiyonun
-   üçüncü parametresinde ``SHM_RND`` bayrağını kullanırsa bu durumda programcının verdiği adres sayfa
-   katlarına aşağıya doğru yuvarlanmaktadır. Örneğin programcı ikinci parametreye 0x4A6C324 biçiminde bir
-   adres girmiş olsun. Eğer fonksiyonun son parametresi ``SHM_RND`` olarak girilirse bu adres 4096'nın
-   katlarına aşağıya doğru yuvarlanmaktadır. Yani bu durumda adres 0x4A6C000 biçimine dönüştürülecektir. Tabii
-   programcının verdiği adres sayfa katlarında olsa bile işletim sistemi tarafından kabul edilmeyebilir. Çünkü
-   sanal adres alanı içerisinde özel bölgeler, kullanılmayan alanlar bulunabilir, verilen adres proses
-   tarafından zaten tahsis edilmiş olabilir. Eğer ikinci parametreye bir adres girilirse ve bu adres sayfa
-   katlarında değilse, üçüncü parametrede de ``SHM_RND`` girilmezse fonksiyon başarısız olacaktır. POSIX
-   standartlarında *sayfa katlarına aşağıya yuvarlama* biçiminde bir ibare bulunmamaktadır. Sayfa katları
-   yerine, standartlarda ``SHMLBA`` sembolik sabiti kullanılmıştır. Yani standartlar anlatımı *SHMLBA
-   katlarına aşağıya yuvarlama* biçiminde ifade etmektedir. ``SHMLBA`` sembolik sabiti ``<sys/shm.h>``
-   içerisinde bildirilmiştir ve tipik olarak zaten sayfa uzunluğunu belirtir.
+Fonksiyonun son parametresi 0 geçilebilir ya da bu parametre için bazı bayraklar kullanılabilir. Yukarıda da
+belirttiğimiz gibi eğer ikinci parametrede bir adres girilmişse üçüncü parametrede ``SHM_RND`` bayrağı bu
+adresin sayfa katlarına (``SHMLBA`` değerine) aşağıya doğru yuvarlanacağını belirtmektedir. Üçüncü parametredeki 
+``SHM_RDONLY`` bayrağı ilgili paylaşılan bellek alanına *read-only* erişim için kullanılmaktadır. Bu durumda, bu 
+sayfaya yazma yapıldığında *sayfa hatası (page fault)* oluşacak ve işletim sistemi prosesi sonlandıracaktır. Bu bayrak
+belirtilmezse erişim *read-write* yapılmaktadır. Linux sistemlerinde son parametrede Linux'a özgü başka bayraklar
+da kullanılabilmektedir. Biz kitabımızda Linux'a özgü bu bayrakları ele almayacağız.
 
-   Fonksiyonun son parametresi 0 geçilebilir ya da bazı bayraklar burada kullanılabilir. Yukarıda da
-   belirttiğimiz gibi eğer ikinci parametrede bir adres girilmişse üçüncü parametrede ``SHM_RND`` bayrağı bu
-   adresin sayfa katlarına aşağıya doğru yuvarlanacağını belirtmektedir. Üçüncü parametredeki ``SHM_RDONLY``
-   ilgili paylaşılan bellek alanına *read-only* erişim için kullanılmaktadır. Bu durumda, bu sayfaya yazma
-   yapıldığında *sayfa hatası (page fault)* oluşacak ve işletim sistemi prosesi sonlandıracaktır. Bu bayrak
-   belirtilmezse erişim *read-write* yapılır. Linux sistemlerinde son parametrede Linux'a özgü başka bayraklar
-   da kullanılabilmektedir. Biz kursumuzda Linux'a özgü bu bayrakları ele almayacağız.
+İkinci parametredeki (``shmaddr``) adresin ve üçüncü parametrede (``shmflg``) ``SHM_RND`` bayrağının
+kullanılıp kullanılmadığına göre fonksiyonun başarı durumunu aşağıdaki tabloda özetliyoruz:
 
-   İkinci parametredeki (``shmaddr``) adresin ve üçüncü parametrede (``shmflg``) ``SHM_RND`` bayrağının
-   kullanılıp kullanılmadığına göre fonksiyonun başarı durumunu aşağıdaki tabloda özetliyoruz:
+.. list-table:: 
+  :header-rows: 1
+  :align: center
 
-   .. list-table:: shmat fonksiyonunun başarı durumları
-      :header-rows: 1
-      :widths: 14 14 28 26 18
-      :align: center
+  * - ``shmaddr``
+    - ``SHM_RND``
+    - Ek koşul
+    - İliştirme adresi
+    - Sonuç
+  * - ``NULL``
+    - Fark etmez
+    - Yeterli adres alanı var
+    - Sistem seçer
+    - Başarılı
+  * - ``NULL``
+    - Fark etmez
+    - Yeterli adres alanı yok
+    - \-
+    - ``ENOMEM``
+  * - ``NULL`` değil
+    - Yok
+    - ``shmaddr`` tahsis edilebilir
+    - ``shmaddr``
+    - Başarılı
+  * - ``NULL`` değil
+    - Yok
+    - ``shmaddr`` tahsis edilemez
+    - \-
+    - ``EINVAL``
+  * - ``NULL`` değil
+    - Var
+    - Yuvarlanan adres tahsis edilebilir
+    - ``shmaddr - (shmaddr % SHMLBA)``
+    - Başarılı
+  * - ``NULL`` değil
+    - Var
+    - Yuvarlanan adres tahsis edilemez
+    - \-
+    - ``EINVAL``
 
-      * - ``shmaddr``
-        - ``SHM_RND``
-        - Ek koşul
-        - Bağlanma adresi
-        - Sonuç
-      * - ``NULL``
-        - Fark etmez
-        - Yeterli adres alanı var
-        - Sistem seçer
-        - Başarılı
-      * - ``NULL``
-        - Fark etmez
-        - Yeterli adres alanı yok
-        - \-
-        - ``ENOMEM``
-      * - ``NULL`` değil
-        - Yok
-        - ``shmaddr`` tahsis edilebilir
-        - ``shmaddr``
-        - Başarılı
-      * - ``NULL`` değil
-        - Yok
-        - ``shmaddr`` tahsis edilemez
-        - \-
-        - ``EINVAL``
-      * - ``NULL`` değil
-        - Var
-        - Yuvarlanan adres tahsis edilebilir
-        - ``shmaddr - (shmaddr % SHMLBA)``
-        - Başarılı
-      * - ``NULL`` değil
-        - Var
-        - Yuvarlanan adres tahsis edilemez
-        - \-
-        - ``EINVAL``
+Programcı aynı paylaşılan bellek alanı nesnesini ``shmat`` fonksiyonuyla farklı sanal adreslere birden fazla
+kez iliştirebilir. Ancak genellikle böyle bir duruma gereksinim duyulmamaktadır.
 
-   Proses, aynı paylaşılan bellek alanı nesnesini birden fazla ``shmat`` fonksiyonu ile birden fazla kez
-   *attach* yapabilir. Ancak genellikle böyle bir duruma gereksinim duyulmamaktadır.
+shmat fonksiyonu başarı durumunda paylaşılan bellek alanına erişmekte kullanılan sanal adrese, başarısızlık
+durumunda ``(void *)-1`` adresine (yani en yüksek sanal bellek adresine) geri dönmektedir. Bu değer SHM_FAILED 
+sembolik sabiti biçiminde de define edilmiştir. Başarısızlık durumunda ``errno`` değişkeni uygun biçimde set edilmektedir. (Fonksiyonun 
+``NULL`` adrese geri dönmemesinin nedeni bazı sistemlerde ``0`` adresinin geçerli bir biçimde kullanılabiliyor olmasındandır.) 
+Tabii fonksiyon bize sayfa katlarına ilişkin bir adres vermektedir. (Yani ``4096``'lık sayfaların kullanıldığı sistemlerde
+verilen sanal adreslerin düşük anlamlı ``3`` hex digit'i ``0`` olacaktır.) Örneğin:
 
-   Fonksiyon başarı durumunda paylaşılan bellek alanına erişmekte kullanılan sanal adrese, başarısızlık
-   durumunda ``(void *)-1`` adresine (yani en yüksek sanal bellek adresine) geri dönmektedir. Başarısızlık
-   durumunda ``errno`` değişkeni uygun biçimde set edilmektedir. Fonksiyonun ``NULL`` adrese geri dönmemesinin
-   nedeni bazı sistemlerde 0 adresinin geçerli bir biçimde kullanılabiliyor olmasındandır. Tabii fonksiyon
-   bize sayfa katlarına ilişkin bir adres vermektedir. (Yani 4096'lık sayfaların kullanıldığı sistemlerde
-   verilen sanal adreslerin düşük anlamlı 3 hex digit'i 0 olacaktır.) Örneğin:
+.. code-block:: c
 
-   .. code-block:: c
+  int shmid;
+  char *shmaddr;
 
-      int shmid;
-      char *shmaddr;
+  if ((shmid = shmget(SHM_KEY, 4096, 0)) == -1)
+      exit_sys("shmget");
 
-      if ((shmid = shmget(SHM_KEY, 4096, 0)) == -1)
-          exit_sys("shmget");
+  if ((shmaddr = (char *)shmat(shmid, NULL, 0)) == (void *)-1)
+      exit_sys("shmat");
 
-      if ((shmaddr = (char *)shmat(shmid, NULL, 0)) == (void *)-1)
-          exit_sys("shmat");
+| **3.** Artık iki proses de muhtemelen farklı sanal adresler yoluyla aynı fiziksel sayfaya erişmektedir. Proseslerden
+  biri o bölgeye bir şeyler yazarsa diğeri onu görür ve elde edebilir. Tabii burada bir senkronizasyonun
+  sağlanması gerekmektedir. Daha önce görmüş olduğumuz borular ve mesaj kuyruklarında zaten bu organizasyon bu
+  nesneler tarafından sağlanmaktadır. Bir tarafın paylaşılan bellek alanına bir şeyleri yazdığı diğerinin
+  okuduğu bu tür senkronizasyon problemlerine *üretici tüketici problemi (producer consumer problem)*
+  denilmektedir. Bu problemin çözümü *thread'ler* konusunda ele alınacaktır.
 
-
-
-3) Artık iki proses de muhtemelen farklı sanal adresler yoluyla aynı fiziksel sayfaya erişmektedir. Proseslerden
-biri o bölgeye bir şeyler yazarsa diğeri onu görür ve elde edebilir. Tabii burada bir senkronizasyonun
-sağlanması gerekmektedir. Daha önce görmüş olduğumuz borular ve mesaj kuyruklarında zaten bu organizasyon bu
-nesneler tarafından sağlanmaktadır. Bir tarafın paylaşılan bellek alanına bir şeyleri yazdığı diğerinin
-okuduğu bu tür senkronizasyon problemlerine *üretici tüketici problemi (producer consumer problem)*
-denilmektedir. Bu problemin çözümü *thread'ler* konusunda ele alınacaktır.
-
-4) Proses paylaşılan bellek alanının kullanımını bitirdikten sonra o alanı prosesin sanal bellek alanından
-çıkartmalıdır. Terminolojide paylaşılan bellek alanının prosesin bellek alanına iliştirilmesine *attach*
-denirken bunun tersine *detach* denilmektedir. (Yani ``shmat`` fonksiyonunu *malloc* fonksiyonuna benzetirsek
-bunun bir de *free* gibi serbest bırakan bir karşılığının olması gerekir.) İşte ``shmat`` ile yapılan işlemi
-geri almak için ``shmdt`` fonksiyonu kullanılmaktadır (buradaki *dt* eki *detach* sözcüğünden kısaltılmıştır).
-Fonksiyonun prototipi şöyledir:
+| **4.** Proses paylaşılan bellek alanının kullanımını bitirdikten sonra o alanı prosesin sanal bellek alanından
+  çıkartmalıdır. Terminolojide paylaşılan bellek alanının prosesin bellek alanına iliştirilmesine *attach*
+  denirken bunun tersine *detach* denilmektedir. (Yani ``shmat`` fonksiyonunu *malloc* fonksiyonuna benzetirsek
+  bunun bir de *free* gibi serbest bırakan bir karşılığının olması gerekir.) İşte ``shmat`` ile yapılan işlemi
+  geri almak için ``shmdt`` fonksiyonu kullanılmaktadır (buradaki *dt* eki *detach* sözcüğünden kısaltılmıştır).
+  Fonksiyonun prototipi şöyledir:
 
 .. code-block:: c
 
@@ -264,16 +256,16 @@ proses sonlanırken bu işlem zaten yapılmaktadır. Örneğin:
 Proses hiç ``shmdt`` fonksiyonunu çağırmasa bile proses sonlandığında tahsis edilen paylaşılan alanlar detach
 edilmektedir.
 
-5) Paylaşılan bellek alanlarının *detach* edilmesi ilgili nesnenin yok edileceği anlamına gelmemektedir.
-Programcı *detach* işlemi sonrasında yeniden attach işlemi yapabilir. Paylaşılan bellek alanları nesnesi,
-diğer IPC nesnelerinde olduğu gibi açıkça silinene kadar ya da reboot işlemine kadar yaşamaya devam
-etmektedir.
+| **5.** Paylaşılan bellek alanlarının *detach* edilmesi ilgili nesnenin yok edileceği anlamına gelmemektedir.
+  Programcı *detach* işlemi sonrasında yeniden attach işlemi yapabilir. Paylaşılan bellek alanları nesnesi,
+  diğer IPC nesnelerinde olduğu gibi açıkça silinene kadar ya da reboot işlemine kadar yaşamaya devam
+  etmektedir.
 
-6) Klasik Sistem V (XSI) paylaşılan bellek alanları nesneleri için işletim sistemi ``shmid_ds`` isimli bir yapı
-oluşturmaktadır. Bu yapıda paylaşılan bellek alanına ilişkin bazı önemli bilgiler tutulmaktadır. Bu bilgileri
-elde etmek için, set etmek için ya da IPC nesnesini yok etmek için ``shmctl`` isimli fonksiyon
-kullanılmaktadır. Bu fonksiyonun işlevi, klasik Sistem V (XSI) mesaj kuyruklarındaki ``msgctl`` fonksiyonuna
-benzetilebilir. ``shmctl`` fonksiyonunun parametrik yapısı şöyledir:
+| **6.** Klasik Sistem V (XSI) paylaşılan bellek alanları nesneleri için işletim sistemi ``shmid_ds`` isimli bir yapı
+  oluşturmaktadır. Bu yapıda paylaşılan bellek alanına ilişkin bazı önemli bilgiler tutulmaktadır. Bu bilgileri
+  elde etmek için, set etmek için ya da IPC nesnesini yok etmek için ``shmctl`` isimli fonksiyon
+  kullanılmaktadır. Bu fonksiyonun işlevi, klasik Sistem V (XSI) mesaj kuyruklarındaki ``msgctl`` fonksiyonuna
+  benzetilebilir. ``shmctl`` fonksiyonunun parametrik yapısı şöyledir:
 
 .. code-block:: c
 
@@ -311,9 +303,8 @@ Biz daha önce ``ipc_perm`` yapısını görmüştük. Bu yapı içerisinde IPC 
 ID'leri, nesneyi yaratan prosesin kullanıcı ve grup ID'leri ve nesnenin erişim hakları bulunuyordu.
 ``shmid_ds`` yapısının diğer elemanları sırasıyla şu bilgileri barındırmaktadır:
 
-.. list-table:: ``shmid_ds`` yapısının elemanları
+.. list-table:: 
     :header-rows: 1
-    :widths: 15 12 60
 
     * - Eleman
       - Tür
@@ -383,8 +374,9 @@ bu yazıyı oradan alıp ekrana (``stdout`` dosyasına) yazdırmaktadır. Payla�
 programı tarafından yok edilmektedir. Paylaşılan bellek alanının yaratımı *shm-prog1* programı tarafından
 yapılmaktadır. *shm-prog2* programı yaratılmış olan paylaşılan bellek alanını açmaktadır.
 
+``shm-prog1.c``
+
 .. code-block:: c
-    :caption: shm-prog1.c
 
     #include <stdio.h>
     #include <stdlib.h>
@@ -433,8 +425,9 @@ yapılmaktadır. *shm-prog2* programı yaratılmış olan paylaşılan bellek al
         exit(EXIT_FAILURE);
     }
 
+``shm-prog2.c``
+
 .. code-block:: c
-    :caption: shm-prog2.c
 
     #include <stdio.h>
     #include <stdlib.h>
