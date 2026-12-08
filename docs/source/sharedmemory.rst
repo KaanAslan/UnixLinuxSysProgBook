@@ -216,10 +216,10 @@ verilen sanal adreslerin düşük anlamlı ``3`` hex digit'i ``0`` olacaktır.) 
   sağlanması gerekmektedir. Daha önce görmüş olduğumuz borular ve mesaj kuyruklarında zaten bu organizasyon bu
   nesneler tarafından sağlanmaktadır. Bir tarafın paylaşılan bellek alanına bir şeyleri yazdığı diğerinin
   okuduğu bu tür senkronizasyon problemlerine *üretici tüketici problemi (producer consumer problem)*
-  denilmektedir. Bu problemin çözümü *thread'ler* konusunda ele alınacaktır.
+  denilmektedir. Biz buu problemin çözümünü thread'ler konusunda ele alacağız.
 
 | **4.** Proses paylaşılan bellek alanının kullanımını bitirdikten sonra o alanı prosesin sanal bellek alanından
-  çıkartmalıdır. Terminolojide paylaşılan bellek alanının prosesin bellek alanına iliştirilmesine *attach*
+  çıkartmalıdır. İngilizce terminolojide paylaşılan bellek alanının prosesin bellek alanına iliştirilmesine *attach*
   denirken bunun tersine *detach* denilmektedir. (Yani ``shmat`` fonksiyonunu *malloc* fonksiyonuna benzetirsek
   bunun bir de *free* gibi serbest bırakan bir karşılığının olması gerekir.) İşte ``shmat`` ile yapılan işlemi
   geri almak için ``shmdt`` fonksiyonu kullanılmaktadır (buradaki *dt* eki *detach* sözcüğünden kısaltılmıştır).
@@ -231,8 +231,8 @@ verilen sanal adreslerin düşük anlamlı ``3`` hex digit'i ``0`` olacaktır.) 
 
     int shmdt(const void *shmaddr);
 
-Fonksiyon parametre olarak ``shmat`` fonksiyonundan elde edilen sanal adresi alır. Fonksiyon başarı
-durumunda 0 değerine, başarısızlık durumunda -1 değerine geri dönmektedir. Her şey düzgün yapılmışsa
+Fonksiyon parametre olarak ``shmat`` fonksiyonundan elde edilen sanal adresi alır, başarı
+durumunda ``0`` değerine, başarısızlık durumunda ``-1`` değerine geri döner. Her şey düzgün yapılmışsa
 fonksiyonun başarısının kontrol edilmesine de gerek yoktur. Eğer programcı bu ``shmdt`` işlemini yapmazsa
 proses sonlanırken bu işlem zaten yapılmaktadır. Örneğin:
 
@@ -253,12 +253,12 @@ proses sonlanırken bu işlem zaten yapılmaktadır. Örneğin:
     if (shmdt(shmaddr) == -1)
         exit_sys("shmdt");
 
-Proses hiç ``shmdt`` fonksiyonunu çağırmasa bile proses sonlandığında tahsis edilen paylaşılan alanlar detach
+Proses hiç ``shmdt`` fonksiyonunu çağırmasa bile proses sonlandığında tahsis edilen paylaşılan alanlar *detach*
 edilmektedir.
 
 | **5.** Paylaşılan bellek alanlarının *detach* edilmesi ilgili nesnenin yok edileceği anlamına gelmemektedir.
-  Programcı *detach* işlemi sonrasında yeniden attach işlemi yapabilir. Paylaşılan bellek alanları nesnesi,
-  diğer IPC nesnelerinde olduğu gibi açıkça silinene kadar ya da reboot işlemine kadar yaşamaya devam
+  Programcı *detach* işlemi sonrasında yeniden *attach* işlemi yapabilir. Paylaşılan bellek alanları nesnesi,
+  diğer IPC nesnelerinde olduğu gibi açıkça silinene kadar ya da sistem reboot işlemine kadar yaşamaya devam
   etmektedir.
 
 | **6.** Klasik Sistem V (XSI) paylaşılan bellek alanları nesneleri için işletim sistemi ``shmid_ds`` isimli bir yapı
@@ -339,9 +339,9 @@ belirtilen yapı nesnesine doldurulur.
 ``IPC_SET``: Bu durumda ``shmid_ds`` nesnesinin adresini programcı üçüncü parametre olarak girer, yapının
 yalnızca aşağıdaki elemanları set edilmektedir:
 
-- ``shm_perm.uid``
-- ``shm_perm.gid``
-- ``shm_perm.mode``
+| ``shm_perm.uid``
+| ``shm_perm.gid``
+| ``shm_perm.mode``
 
 Yapının diğer elemanları dikkate alınmamaktadır. Tabii set işleminin yapılabilmesi için prosesin etkin
 kullanıcı ID'sinin ``shm_perm.uid`` ya da ``shm_perm.cuid`` değerine eşit olması ya da prosesin uygun önceliğe
@@ -349,12 +349,12 @@ sahip olması gerekmektedir.
 
 ``IPC_RMID``: Bu parametre değeri IPC nesnesini silmek için kullanılmaktadır. Benzer biçimde bu işlemin
 yapılabilmesi için de ``IPC_SET`` komutunda belirtilen koşulların sağlanması gerekmektedir. Paylaşılan bellek
-alanları nesnesini bunu yaratan prosesin silmesi uygun olur. Klasik Sistem V mesaj kuyruklarında, bir proses
+alanları nesnesini bunu yaratan prosesin silmesi uygun olur. Klasik Sistem V (XSI) mesaj kuyruklarında, bir proses
 mesaj kuyruğunu silerse mesaj kuyruğu hemen siliniyordu. Dolayısıyla onu kullanan bir proses ilgili
 işlemlerde başarısızlıkla karşılaşıyordu. Ancak paylaşılan bellek alanlarında durum böyle değildir. Bir
 klasik Sistem V (XSI) paylaşılan bellek alanı, ``shmctl`` fonksiyonu ile bir proses tarafından silinse bile
 gerçek silinme onu kullanan tüm proseslerin bellek alanını *detach* yapmasıyla gerçekleşmektedir. IPC nesnesi,
-``IPC_RMID`` parametresiyle silinecekse artık fonksiyonun son parametresi kullanılmaz, ``NULL`` adres
+``IPC_RMID`` parametresiyle silinecekse artık fonksiyonun son parametresi kullanılmaz, bu parametre için ``NULL`` adres
 geçilebilir.
 
 Paylaşılan bellek alanları komut satırında *ipcrm* komutuyla da silinebilmektedir. Komutta ``-M`` seçeneği
@@ -367,7 +367,7 @@ anahtar ile silmek için ``-m`` seçeneği ID ile silmek için kullanılmaktadı
 Burada 131135 ID'sine sahip paylaşılan bellek alanı silinmektedir. Tabii bize ait olmayan paylaşılan bellek
 alanlarını silmek için ``sudo`` uygulamak gerekir.
 
-``shmctl`` fonksiyonu başarı durumunda 0 değerine, başarısızlık durumunda -1 değerine geri dönmektedir.
+``shmctl`` fonksiyonu başarı durumunda ``0`` değerine, başarısızlık durumunda ``-1`` değerine geri dönmektedir.
 
 Aşağıdaki örnekte *shm-prog1* programı paylaşılan bellek alanına bir yazı yerleştirir. *shm-prog2* programı da
 bu yazıyı oradan alıp ekrana (``stdout`` dosyasına) yazdırmaktadır. Paylaşılan bellek alanı *shm-prog1*
@@ -490,13 +490,13 @@ Bu değer byte cinsindendir. Şu andaki Linux sistemlerindeki varsayılan değer
 ele alınabilir.
 
 ``SHMMIN``: Bu sınır ``shmget`` ile oluşturulabilecek minimum bellek alanının uzunluğunu belirtmektedir.
-Şimdiki Linux sistemlerinde bu değer 1'dir. Ancak tabii biz ``shmget`` ile 1 byte alan oluşturmak istesek
+Şimdiki Linux sistemlerinde bu değer ``1``'dir. Ancak tabii biz ``shmget`` ile ``1`` byte alan oluşturmak istesek
 bile ``shmget`` bize en az bir sayfa tahsis etmektedir. Bunun için *proc* dosya sisteminde bir giriş
 bulunmamaktadır.
 
 ``SHMMNI``: Bu sınır sistem genelinde yaratılabilecek maksimum paylaşılan bellek alanlarının sayısını
 belirtmektedir. Bu değer *proc* dosya sisteminde ``/proc/sys/kernel/shmmni`` dosyası ile elde edilebilir ve
-değiştirilebilir. Mevcut Linux sistemlerinde bu dosyada varsayılan değer olarak 4096 değeri bulunmaktadır.
+değiştirilebilir. Mevcut Linux sistemlerinde bu dosyada varsayılan değer olarak ``4096`` değeri bulunmaktadır.
 
 POSIX Paylaşılan Bellek Alanları
 ================================
