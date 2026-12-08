@@ -2613,3 +2613,4 @@ Klasik Sistem V (XSI) mesaj kuyrukları ile POSIX mesaj kuyruklarını avantaj/d
   işlemi komut satırında dosya siler gibi yapılabilmektedir.
 
 - Her iki mesaj kuyruğu da silinene kadar ya da sistem reboot edilene kadar yaşamaktadır.
+

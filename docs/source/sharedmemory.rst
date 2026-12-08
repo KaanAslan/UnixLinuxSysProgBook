@@ -2,15 +2,15 @@
 **Paylaşılan Bellek Alanları (Shared Memory)**
 ==============================================
 
-Diğer önemli proseslerarası haberleşme yöntemi de *paylaşılan bellek alanları (shared memory)* denilen
+Diğer önemli bir proseslerarası haberleşme yöntemi de *paylaşılan bellek alanları (shared memory)* denilen
 yöntemdir. Paylaşılan bellek alanlarında işletim sistemi iki prosesin sayfa tablosundaki farklı sanal sayfa
 numaralarını aynı fiziksel sayfaya yönlendirir. Böylece iki proses, farklı sanal adreslerle aynı fiziksel
-sayfaya erişirler. Proseslerden biri oraya bir şey yazdığında diğeri onu hemen görür. Aşağıda bu durumu basit
-bir şekille betimliyoruz:
+sayfaya erişir. Proseslerden biri oraya bir şey yazdığında diğeri onu hemen görür. Bu durumu şöyle bir şekille 
+betimleyebiliriz:
 
-.. image:: _static/ders51-paylasilan-bellek.png
+.. image:: _static/shared-physical-page.png
    :align: center
-   :width: 85%
+   :width: 60%
 
 Burada iki proses farklı sanal adreslerle aynı fiziksel sayfaya erişmektedir.
 

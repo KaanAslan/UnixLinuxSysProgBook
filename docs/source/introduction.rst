@@ -44,7 +44,7 @@ sağladığı olanaklardan faydalanmaktadır.
 
 .. figure:: _static/os-layers.png
    :align: center
-   :width: 50%
+   :width: 45%
 
 İşletim sistemlerinin yönettiği kaynakların en önemlileri şunlardır:
 
@@ -80,7 +80,7 @@ masaüstü (Explorer), macOS'teki masaüstü (Aqua) bu işletim sistemlerinin ka
 
 .. figure:: _static/shell-kernel.png
    :align: center
-   :width: 30%
+   :width: 25%
    :class: fig-mapping1
 
 Peki işletim sistemi bu kadar temel donanım yönetimini sağlıyorsa işletim sistemi olmadan programlama
@@ -799,7 +799,7 @@ arasındaki ilişki şekilsel biçimde özetlenmektedir:
 
 .. figure:: _static/darwin-xnu-macos.png
     :align: center
-    :width: 70%
+    :width: 65%
 
 XNU, Darwin, macOS ilişkisini şöyle özetleyebiliriz:
 
@@ -1267,7 +1267,7 @@ kullanmış olabilir:
 
 .. figure:: _static/layered-pyramid.png
     :align: center
-    :width: 50%
+    :width: 45%
 
 Tabii bir kütüphane birden fazla kütüphaneyi kullanarak da yazılmış olabilir. Burada *var olanı kullanarak onu genişletme*
 sürecini vurgulamak istiyoruz.
