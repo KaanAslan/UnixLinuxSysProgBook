@@ -275,7 +275,7 @@ Kalıcı değişiklikler için sistem boot edilirken başvurulan bazı konfigür
 faydalanılmaktadır. Örneğin ``/etc/sysctl.conf`` dosyasına yeni limitler girilirse sistem bu limitlerle
 açılacaktır.
 
-Prosesleirn Yaratılması: fork Fonksiyonu
+Proseslerin Yaratılması: fork Fonksiyonu
 ========================================
 
 UNIX/Linux sistemlerinde prosesler ``fork`` isimli POSIX fonksiyonu ile yaratılmaktadır. ``fork``

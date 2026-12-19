@@ -821,12 +821,13 @@ Sayfalama ve sanal bellek mekanizmasında işletim sistemi de o anda sanal belle
 zorundadır. Peki işletim sisteminin kodları sayfa tablosunda sanal belleğin neresindedir? İşte genellikle
 işletim sistemi tasarımcıları sanal bellek alanını *kullanıcı alanı (user space)* ve *çekirdek alanı (kernel
 space)* biçiminde ikiye ayırmaktadır. *Kullanıcı alanı* genellikle sanal bellek alanının düşük anlamlı
-kısmında, çekirdek alanı ise yüksek anlamlı kısmında bulundurulur. Örneğin ``32 bit`` Linux sistemleri `4 GB``'lik
+kısmında, çekirdek alanı ise yüksek anlamlı kısmında bulundurulur. Örneğin ``32 bit`` Linux sistemleri ```4 GB``'lik
 sanal bellek alanını şöyle ayırmıştır:
 
 .. image:: _static/ders43-sanal-bellek-32bit.png
    :alt: 32 bit Linux sistemlerinde sanal bellek alanının kullanıcı ve çekirdek alanı olarak ayrılması
    :align: center
+   :class: fig-mapping1
    :width: 29%
 
 Bu durumda ``32 bit`` Linux sistemlerinde bir programın kullanabileceği maksimum sanal bellek ``3 GB``'dir.
@@ -836,6 +837,7 @@ ise prosesin sanal bellek alanı şöyle organize edilmiştir:
 .. image:: _static/ders43-sanal-bellek-64bit.png
    :alt: 64 bit Linux sistemlerinde sanal bellek alanının organizasyonu
    :align: center
+   :class: fig-mapping2
    :width: 35%
 
 Görüldüğü gibi 64 bit sistemlerde teorik sanal bellek ``16 EB`` olduğu halde ``64 bit`` Linux sistemleri yalnızca ``256

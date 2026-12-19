@@ -507,16 +507,17 @@ sunmaktadır. Yani burada farklı prosesler anahtarlarla değil yine kök dizind
 sağlarlar. POSIX arayüzü, tıpkı mesaj kuyruklarında olduğu gibi daha modern bir tasarıma sahiptir. Ayrıca
 POSIX arayüzü *bellek tabanlı dosyalar (memory-mapped files)* denilen mekanizmayla da birleştirilmiş
 durumdadır. POSIX arayüzü yine sanki nesne bir dosyaymış gibi davranmaktadır. Ancak mesaj kuyruklarında da
-belirttiğimiz gibi bir taşınabilirlik problemi burada da söz konusu olabilmektedir. Ancak pek çok UNIX türevi
-işletim sistemi artık bu arayüzü uzun süredir destekler duruma gelmiştir. Eskiden POSIX paylaşılan bellek
-alanları *librt* kütüphanesi içerisinde bulunuyordu. Bu nedenle bağlama işleminde *-lrt* seçeneğinin
+belirttiğimiz gibi özellikle eski sistemler göz önüne alındığında bir taşınabilirlik problemi burada da söz konusu 
+olabilmektedir. Ancak pek çok UNIX türevi işletim sistemi artık bu arayüzü uzun süredir destekler duruma gelmiştir. 
+Eskiden POSIX paylaşılan bellek alanları *librt* kütüphanesi içerisinde bulunuyordu. Bu nedenle bağlama işleminde *-lrt* seçeneğinin
 kullanılması gerekiyordu. Ancak güncel durumda daha önceden de belirttiğimiz gibi bu *librt* kütüphanesi ana
-*glibc* kütüphanesinin içerisine alındı.
+*glibc* kütüphanesinin içerisine alınmıştır.
 
 POSIX paylaşılan bellek alanları tipik olarak şu adımlardan geçilerek kullanılmaktadır:
 
-1) POSIX paylaşılan bellek alanı nesnesi iki proses tarafından ``shm_open`` fonksiyonuyla yaratılabilir ya da
-zaten var olan nesne ``shm_open`` fonksiyonu ile açılabilir. ``shm_open`` fonksiyonunun prototipi şöyledir:
+| **1.** POSIX paylaşılan bellek alanı nesnesi proseslerden biri tarafından ``shm_open`` fonksiyonuyla yaratılabilir ya da zaten
+  var olan nesne iki proses tarafından ``shm_open`` fonksiyonu ile açılabilir. ``shm_open`` fonksiyonunun prototipi
+  şöyledir:
 
 .. code-block:: c
 
@@ -545,12 +546,12 @@ Fonksiyonun üçüncü parametresi paylaşılan bellek alanının erişim haklar
 parametrede ``O_CREAT`` bayrağı kullanılmışsa bu parametreye gereksinim duyulmaktadır. İkinci parametrede
 ``O_CREAT`` bayrağı kullanılmamışsa üçüncü parametre fonksiyon tarafından dikkate alınmamaktadır. Ancak
 ``shm_open`` fonksiyonunun bu üçüncü parametresi kullanılmayacak olsa bile girilmek zorundadır. Örneğin bu
-tür durumlarda bu parametre için 0 değerini girebilirsiniz. (``open`` fonksiyonunun üçüncü parametresinin
+tür durumlarda bu parametre için ``0`` değerini girebilirsiniz. (``open`` fonksiyonunun üçüncü parametresinin
 eğer gerek yoksa girilmeyebileceğini anımsayınız.)
 
 ``shm_open`` bize tıpkı bir disk dosyasında olduğu gibi bir dosya betimleyicisi vermektedir. (Halbuki
 ``mq_open`` fonksiyonunun bir dosya betimleyicisi vermesinin zorunlu olmadığını anımsayınız.) Fonksiyon
-başarısız olursa yine -1 değerine geri döner ve ``errno`` değişkeni uygun biçimde set edilir.
+başarısız olursa yine ``-1`` değerine geri döner ve ``errno`` değişkeni uygun biçimde set edilir.
 
 Örneğin:
 
@@ -561,9 +562,9 @@ başarısız olursa yine -1 değerine geri döner ve ``errno`` değişkeni uygun
     if ((fdshm = shm_open(SHM_NAME, O_RDWR|O_CREAT, S_IRUSR|S_IWUSR|S_IRGRP|S_IROTH)) == -1)
         exit_sys("shm_open");
 
-2) Paylaşılan bellek alanı yaratıldığında 0 uzunluktadır. ``ftruncate`` fonksiyonu ile ona bir büyüklük vermek
-gerekir. ``truncate`` ve ``ftruncate`` fonksiyonlarının bir dosyayı büyütmek ya da küçültmek amacıyla
-kullanıldığını anımsayınız. Örneğin:
+| **2.** Paylaşılan bellek alanı yaratıldığında ``0`` uzunluktadır. ``ftruncate`` fonksiyonu ile onu büyütmek gerekir. 
+  ``truncate`` ve ``ftruncate`` fonksiyonlarının bir dosyayı büyütmek ya da küçültmek amacıyla
+  kullanıldığını anımsayınız. Örneğin:
 
 .. code-block:: c
 
@@ -579,16 +580,16 @@ POSIX paylaşılan bellek alanı nesneleri Linux'ta dosya sisteminde ``/dev/shm`
 görüntülenmektedir. Yani programcı isterse bu dizin içerisindeki nesneleri komut satırında *rm* komutuyla
 silebilir.
 
-3) Artık paylaşılan bellek alanı nesnesinin belleğe *haritalanması (map edilmesi)* gerekmektedir. (Klasik
-Sistem V (XSI) paylaşılan bellek alanlarında *haritalamak (mapping)* yerine *iliştirmek (attach etmek)* terimi
-kullanılmaktaydı. Bu arayüzde ise *iliştirmek (attach etmek)* yerine *haritalamak (mapping)* sözcüğü tercih
-edilmiştir.) Bunun için ``mmap`` isimli oldukça geniş bir işleve sahip olan bir POSIX fonksiyonu
-kullanılmaktadır. ``mmap`` fonksiyonu pek çok UNIX türevi sistemde bir sistem fonksiyonu olarak
-gerçekleştirilmiştir. Linux sistemlerinde ``mmap`` fonksiyonu ``sys_mmap`` isimli sistem fonksiyonunu
-çağırmaktadır. ``mmap`` fonksiyonu paylaşılan bellek alanlarının dışında başka amaçlarla da kullanılabilen
-ayrıntılı bir fonksiyondur. Bu nedenle, biz burada önce fonksiyonun paylaşılan bellek alanlarında kullanımına
-kısaca değineceğiz. Sonra bu fonksiyonu ayrıca daha ayrıntılı biçimde ele alacağız. ``mmap`` fonksiyonunun
-prototipi şöyledir:
+| **3.** Artık paylaşılan bellek alanı nesnesinin belleğe *haritalanması (map edilmesi)* gerekmektedir. (Klasik
+  Sistem V (XSI) paylaşılan bellek alanlarında *haritalamak (mapping)* yerine *iliştirmek (attach etmek)* terimi
+  kullanılmaktaydı. Bu arayüzde ise *iliştirmek (attach etmek)* yerine *haritalamak (mapping)* sözcüğü tercih
+  edilmiştir.) Bunun için ``mmap`` isimli oldukça geniş bir işleve sahip olan bir POSIX fonksiyonu
+  kullanılmaktadır. ``mmap`` fonksiyonu pek çok UNIX türevi sistemde bir sistem fonksiyonu olarak
+  gerçekleştirilmiştir. Linux sistemlerinde ``mmap`` fonksiyonu ``sys_mmap`` isimli sistem fonksiyonunu
+  çağırmaktadır. ``mmap`` fonksiyonu paylaşılan bellek alanlarının dışında başka amaçlarla da kullanılabilen
+  ayrıntılı işlevlere sahip  bir fonksiyondur. Bu nedenle, biz burada önce fonksiyonun paylaşılan bellek alanlarında 
+  kullanımına kısaca değineceğiz. Sonra bu fonksiyonu ayrıca daha ayrıntılı biçimde ele alacağız. ``mmap`` fonksiyonunun
+  prototipi şöyledir:
 
 .. code-block:: c
 
@@ -596,10 +597,10 @@ prototipi şöyledir:
 
     void *mmap(void *addr, size_t len, int prot, int flags, int fd, off_t off);
 
-Fonksiyonun birinci parametresi, *haritalama (mapping) için* önerilen (preferred) sanal adresi belirtmektedir.
+Fonksiyonun birinci parametresi, *haritalama (mapping) için* önerilen (*preferred*) sanal adresi belirtmektedir.
 Programcı bu parametre yoluyla belli bir sanal adresin haritalama için kullanılmasını isteyebilir. Ancak POSIX
 standartlarına göre ``mmap`` fonksiyonu ``flags`` parametresinde ``MAP_FIXED`` bayrağı belirtilmemişse bu
-adresi tam (exact) olarak yani verildiği gibi kullanmayabilir. Fonksiyon bu önerilen adresin yakınlarındaki
+adresi tam (*exact*) olarak yani verildiği gibi kullanmayabilir. Fonksiyon bu önerilen adresin yakınlarındaki
 sayfaları tahsis edebilir ya da bu adresi hiç dikkate almayabilir. Yani buradaki adres eğer fonksiyonun
 ``flags`` parametresinde ``MAP_FIXED`` bayrağı belirtilmemişse bir ipucu (hint) niteliğindedir. Eğer bu adres
 ``NULL`` olarak geçilirse bu durumda haritalama işlemi işletim sisteminin kendi belirlediği bir adresten
@@ -609,8 +610,8 @@ hiç kullanılmamaktadır.
 
 Fonksiyonun ikinci parametresi (``len`` parametresi) ne kadarlık alanın haritalanacağını belirtmektedir. Bu
 uzunluk POSIX standartlarına göre sayfa katlarında olmak zorunda değildir. Ancak pek çok sistem bu uzunluğu
-sayfa katlarına doğru yukarı yuvarlamaktadır. Yani örneğin Linux sistemlerinde biz uzunluğu 100 byte
-verebiliriz. Ancak çekirdek bu 100 değerini sayfa uzunluğu olan ``PAGE_ALIGN`` (tipik olarak 4096) değerine
+sayfa katlarına doğru yukarı yuvarlamaktadır. Yani örneğin Linux sistemlerinde biz uzunluğu ``100`` byte
+verebiliriz. Ancak çekirdek bu ``100`` değerini sayfa uzunluğu olan ``PAGE_ALIGN`` (tipik olarak ``4096``) değerine
 yuvarlayarak haritalama işlemini yapacaktır.
 
 Fonksiyonun üçüncü parametresi (``prot`` parametresi), haritalama işleminin koruma özelliklerini
@@ -618,7 +619,7 @@ belirtmektedir. Burada belirtilen koruma özelliği işlemci düzeyinde koruma �
 etkili olmaktadır. Bu özellikler aşağıdaki sembolik sabitlerin bit düzeyinde OR işlemine sokulmasıyla
 oluşturulabilmektedir:
 
-.. list-table:: ``prot`` parametresinin sembolik sabitleri
+.. list-table:: 
     :header-rows: 1
     :widths: 20 10 45
 
@@ -627,7 +628,7 @@ oluşturulabilmektedir:
       - Anlamı
     * - ``PROT_NONE``
       - Evet
-      - Erişim yok (guard, rezervasyon)
+      - Erişim yok (koruma (*guard*) amaçlı)
     * - ``PROT_READ``
       - Evet
       - Okuma
@@ -638,7 +639,7 @@ oluşturulabilmektedir:
       - Evet
       - Çalıştırma
 
-Yalnızca ``PROT_READ`` kullanımı sayfaların *read only* olduğunu belirtir. Anımsanacağı gibi böyle sayfalara
+Yalnızca ``PROT_READ`` kullanımı sayfaların *read-only* olarak tahsis edileceğini belirtir. Anımsanacağı gibi böyle sayfalara
 yazma yapılırsa, işlemci exception oluşturur ve proses ``SIGSEGV`` sinyali ile sonlandırılır. ``PROT_WRITE``,
 sayfalara yazma yapılabileceğini belirtmektedir. Örneğin ``PROT_READ|PROT_WRITE`` hem okuma hem de yazma
 anlamına gelmektedir. ``PROT_EXEC`` ilgili sayfada bir kod varsa (örneğin oraya bir fonksiyon
@@ -656,7 +657,7 @@ başka bir işlemcinin bulunduğu sistemde de düzgün çalışması sağlanacak
 Fonksiyonun dördüncü parametresi (``flags`` parametresi) aşağıdaki sembolik sabitlerden
 oluşturulmaktadır:
 
-.. list-table:: ``flags`` parametresinin sembolik sabitleri
+.. list-table:: 
     :header-rows: 1
     :widths: 22 60
 
@@ -670,7 +671,7 @@ oluşturulmaktadır:
     * - ``MAP_FIXED``
       - ``addr`` argümanı ipucu değil zorunludur; o bölgedeki mevcut haritalamalar sessizce kaldırılır.
     * - ``MAP_ANONYMOUS``
-      - Dosyaya dayanmayan, sıfırlanmış bellek haritalaması; ``fd`` yok sayılır (-1 verilmeli), offset 0
+      - Dosyaya dayanmayan, sıfırlanmış bellek haritalaması; ``fd`` yok sayılır (``-1`` verilmeli), offset ``0``
         olmalı (POSIX.1-2024).
     * - ``MAP_ANON``
       - ``MAP_ANONYMOUS`` ile eş anlamlıdır (BSD uyumluluğu için; POSIX.1-2024).
@@ -678,7 +679,7 @@ oluşturulmaktadır:
 Ancak Linux sistemleri daha fazla bayrağı desteklemektedir. Aşağıdaki tabloda Linux sistemleri tarafından
 desteklenen ek bayraklar verilmiştir:
 
-.. list-table:: Linux sistemlerinin desteklediği ek bayraklar
+.. list-table::
     :header-rows: 1
     :widths: 25 60
 
@@ -691,9 +692,9 @@ desteklenen ek bayraklar verilmiştir:
     * - ``MAP_FILE``
       - Uyumluluk amaçlıdır; Linux'ta yok sayılır.
     * - ``MAP_32BIT``
-      - Haritalamayı adres alanının ilk 2 GB'sine yerleştirir (yalnızca x86-64).
+      - Haritalamayı adres alanının ilk ``2 GB``'sine yerleştirir (yalnızca x86-64).
     * - ``MAP_GROWSDOWN``
-      - Aşağı doğru büyüyen stack benzeri haritalama; guard page'e erişimde bölge genişletilir.
+      - Aşağı doğru büyüyen stack benzeri haritalama; koruma sayfasına erişimde bölge genişletilir.
     * - ``MAP_STACK``
       - Eşlemenin stack olarak kullanılacağını belirtir; Linux'ta THP'yi devre dışı bırakır (Linux 6.7).
     * - ``MAP_HUGETLB``
@@ -723,14 +724,14 @@ desteklenen ek bayraklar verilmiştir:
 ``mmap`` fonksiyonunun ``flags`` parametresinde aşağıdaki iki bayraktan yalnızca biri mutlaka kullanılmak
 zorundadır. Bu iki bayrak birlikte kullanılamaz:
 
-- ``MAP_PRIVATE``
-- ``MAP_SHARED``
+| ``MAP_PRIVATE``
+| ``MAP_SHARED``
 
 ``MAP_PRIVATE`` ile oluşturulan haritalamaya *özel haritalama*, ``MAP_SHARED`` ile oluşturulan haritalamaya
 ise *paylaşımlı haritalama* denilmektedir. ``MAP_PRIVATE`` *copy-on-write* denilen mekanizma için
-kullanılmaktadır. *Copy-on-write* işlemi *yazma yapılana kadar sanal sayfaların aynı fiziksel sayfalara
+kullanılmaktadır. *Copy-on-write* işlemi "yazma yapılana kadar sanal sayfaların aynı fiziksel sayfalara
 yönlendirilmesi, ancak yazmayla birlikte o sayfaların bir kopyalarının çıkartılıp yazmanın o prosese özel
-olarak yapılması ve yapılan yazmaların paylaşılan bellek alanına yansıtılmaması* anlamına gelmektedir. Başka
+olarak yapılması ve yapılan yazmaların paylaşılan bellek alanına yansıtılmaması" anlamına gelmektedir. Başka
 bir deyişle ``MAP_PRIVATE`` bayrağı şunlara yol açmaktadır:
 
 - Okuma yapılınca paylaşılan bellek alanından okuma yapılmış olur.
@@ -739,24 +740,15 @@ bir deyişle ``MAP_PRIVATE`` bayrağı şunlara yol açmaktadır:
 
 Bir proses ilgili paylaşılan bellek alanı nesnesini ``MAP_PRIVATE`` ile haritaladığında ve diğer proses o
 alana yazma yaptığında onun yazdığını ``MAP_PRIVATE`` yapan prosesin görüp görmeyeceği POSIX standartlarında
-belirsiz (*unspecified*) bırakılmıştır. Linux sistemlerinin *man sayfalarında* da bu durum *unspecified*
+belirsiz (*unspecified*) bırakılmıştır. Linux sistemlerinin *man* sayfalarında da bu durum *unspecified*
 olarak belirtilmiş olsa da mevcut Linux çekirdeklerinde başka bir proses özel haritalama yapılmış yere yazma
 yaptığında bu yazma özel haritalamanın yapıldığı proseste görülmektedir. Ancak özel haritalama yapan proses
 sayfaya yazma yaptığında artık o sayfanın kopyasından çıkartılacağı için bu yazma işleminden sonraki diğer
 prosesin yaptığı yazma işlemleri görülmemektedir. Bu durumu aşağıdaki şekil eşliğinde açıklayalım:
 
-.. code-block:: text
-
-    P1 Sayfa Tablosu                                               P2 Sayfa Tablosu
-    ┌───────┬───────┐                                              ┌───────┬───────┐
-    │ S.S.N │ F.S.N │                                              │ S.S.N │ F.S.N │
-    ├───────┼───────┤              Fiziksel Sayfa                  ├───────┼───────┤
-    │  ...  │  ...  │              ┌────────────────┐              │  ...  │  ...  │
-    │       │       │ MAP_SHARED   │                │ MAP_PRIVATE  │       │       │
-    │       │       ├─────────────►│   Paylaşılan   │◄─────────────┤       │       │
-    │  ...  │  ...  │              │     Bellek     │              │  ...  │  ...  │
-    │       │       │              │                │              │       │       │
-    └───────┴───────┘              └────────────────┘              └───────┴───────┘
+.. figure:: _static/mmap-shared-memory.png
+   :align: center
+   :width: 820px
 
 Burada P1 prosesinin haritalamayı ``MAP_SHARED`` bayrağıyla P2 prosesinin ise ``MAP_PRIVATE`` bayrağıyla
 yapmış olduğunu varsayalım. P2 prosesi bu paylaşılan alana yazma yaptığında ilgili sayfanın o anda kopyası
@@ -774,18 +766,18 @@ Yukarıda da belirttiğimiz gibi fonksiyonun ``flags`` parametresinde ``MAP_PRIV
 değerlerinin yalnızca biri kullanılabilir. Ancak bu değerlerden biri ile ``MAP_FIXED`` değeri bit düzeyinde
 OR işlemine sokulabilmektedir. ``MAP_FIXED`` bayrağı fonksiyonun birinci parametresindeki adres ``NULL``
 geçilmemişse bu adresin kendisinin aynen (hiç değiştirilmeden) kullanılacağını belirtmektedir. Yani bu
-adresin yakınındaki herhangi bir sayfa değil tam olarak bu adresten itibaren tahsisat yapılacak ve fonksiyon
+adresin yakınındaki herhangi bir sayfa değil tahsisat tam olarak bu adresten itibaren yapılacak ve fonksiyon
 bu adresin aynısıyla geri dönecektir. (Tabii programcının verdiği adres uygun olmayabilir. Bu durumda
 fonksiyon da başarısız olur.) Eğer ``MAP_FIXED`` bayrağı belirtilmişse Linux sistemlerinde birinci
-parametredeki adresin sayfa katlarında olma zorunluluğu vardır. Ancak POSIX standartları son versiyonları
-*may require* ifadesiyle bunun zorunlu tutulmayacağını belirtmektedir. ``MAP_FIXED`` ile belirtilen adreste
+parametredeki adresin sayfa katlarında olma zorunluluğu vardır. Ancak POSIX standartları *may require* ifadesiyle
+bunun işletim sistemine bağlı olarak zorunlu tutulabileceğini belirtmektedir. ``MAP_FIXED`` ile belirtilen adreste
 daha önce bir haritalama yapıldıysa ``MAP_FIXED`` bayrağı o haritalamayı sessizce kaldırıp (``munmap``
 mekanizmasıyla) tahsisatı yine yapmaktadır. Bu nedenle ``MAP_FIXED`` kullanırken dikkat etmek gerekir.
 
 Fonksiyonun son iki parametresi ``shm_open`` fonksiyonundan elde edilmiş olan dosya betimleyicisini ve bir de
 offset değerini içermektedir. Paylaşılan bellek alanının belli bir offset'ten sonraki kısmı
-haritalanabilmektedir. Örneğin paylaşılan bellek alanı nesnemiz 4 MB olsun. Biz bu nesnenin 1 MB'sinden
-itibaren 64K'lık kısmını haritalayabiliriz.
+haritalanabilmektedir. Örneğin paylaşılan bellek alanı nesnemiz ``4 MB`` olsun. Biz bu nesnenin ``1 MB``'sinden
+itibaren ``64K``'lık kısmını haritalayabiliriz.
 
 Örneğin ``mmap`` fonksiyonunu şöyle çağırabiliriz:
 
@@ -793,18 +785,18 @@ itibaren 64K'lık kısmını haritalayabiliriz.
 
     shmaddr = mmap(NULL, SHARED_MEM_SIZE, PROT_READ|PROT_WRITE, MAP_SHARED, fdshm, 0);
 
-Burada paylaşılan bellek alanı nesnesinin ``SHARED_MEM_SIZE`` kadar alanı map edilmek istenmiştir. İlgili
+Burada paylaşılan bellek alanı nesnesinin ``SHARED_MEM_SIZE`` kadar alanı haritalanmak istenmiştir. İlgili
 sayfalar ``PROT_READ|PROT_WRITE`` özelliğine sahip olacaktır. Yani bu sayfalara yazma yapılabilecektir. Bu
 sayfalara yazma yapıldığında paylaşılan bellek alanı nesnesi bundan etkilenecek, yani aynı nesneyi kullanan
 diğer proseslerde de eğer ``MAP_SHARED`` ile haritalama yapılmışsa bu değişiklikler gözükecektir. Burada
-paylaşılan bellek alanı nesnesinin 0'ıncı offset'inden itibaren ``SHARED_MEM_SIZE`` kadar alanın map
-edildiğine dikkat ediniz.
+paylaşılan bellek alanı nesnesinin ``0``'ıncı offset'inden itibaren ``SHARED_MEM_SIZE`` kadar alanın hritalandığına
+dikkat ediniz.
 
 ``mmap`` fonksiyonunun son parametresindeki offset değeri için de bir koşul vardır. Eğer ``flags``
 parametresinde ``MAP_FIXED`` belirtilmişse, bu offset değerinin sayfa katlarına bölümünden elde edilen kalan
 değeri ile birinci parametrede girilen adresin sayfa katlarına bölümünden elde edilen kalan değerinin aynı
-olması gerekir. (Yani örneğin POSIX standartlarında işletim sistemi eğer 5000 adresini kabul ediyorsa
-``5000 % 4096 = 4``'tür. Bu durumda son parametrenin de 4096'ya bölümünden elde edilen kalanın da 4 olması
+olması gerekir. (Yani örneğin POSIX standartlarında işletim sistemi eğer ``5000`` adresini kabul ediyorsa
+``5000 % 4096 = 4``'tür. Bu durumda son parametrenin de 4096'ya bölümünden elde edilen kalanın da ``4`` olması
 gerekir.) Ancak ``flags`` parametresinde ``MAP_FIXED`` belirtilmemişse POSIX standartları bu offset değerinin
 sayfa katlarında olup olmayacağını işletim sistemini yazanların isteğine bırakmıştır. Linux çekirdeklerinde
 ``MAP_FIXED`` belirtilsin ya da belirtilmesin bu offset değeri her zaman sayfa katlarında olmak zorundadır.
@@ -828,10 +820,10 @@ define edilmiştir:
 Paylaşılan bellek alanı betimleyicisi haritalama işleminden sonra ``close`` fonksiyonuyla kapatılabilir. Bu
 durum haritalamayı etkilememektedir.
 
-4) Programcı paylaşılan bellek alanı ile işini bitirdikten sonra artık haritaladığı alanı prosesin sanal bellek
-alanından kaldırabilir. Bu işlem ``munmap`` POSIX fonksiyonu ile yapılmaktadır. (``mmap`` fonksiyonunu
-*malloc* gibi düşünürsek ``munmap`` fonksiyonunu da *free* gibi düşünebiliriz.) ``munmap`` fonksiyonunun
-prototipi şöyledir:
+| **3.** Programcı paylaşılan bellek alanı ile işini bitirdikten sonra artık haritaladığı alanı prosesin sanal bellek
+  alanından kaldırabilir. Bu işlem ``munmap`` POSIX fonksiyonu ile yapılmaktadır. (``mmap`` fonksiyonunu
+  *malloc* gibi düşünürsek ``munmap`` fonksiyonunu da *free* gibi düşünebiliriz.) ``munmap`` fonksiyonunun
+  prototipi şöyledir:
 
 .. code-block:: c
 
@@ -874,13 +866,13 @@ Görüldüğü gibi artık sanki iki ayrı haritalama yapılmış gibi bir durum
 Yukarıda da belirttiğimiz gibi proses bittiğinde haritalanmış bütün alanlar zaten işletim sistemi tarafından
 unmap edilmektedir.
 
-5) Paylaşılan bellek alanı nesnesine ilişkin betimleyici ``close`` fonksiyonu ile sanki bir dosyaymış gibi
-kapatılır. Yukarıda da belirttiğimiz gibi bu kapatma işlemi aslında ``mmap`` işleminden hemen sonra da
-yapılabilir.
+| **5.** Paylaşılan bellek alanı nesnesine ilişkin betimleyici ``close`` fonksiyonu ile sanki bir dosyaymış gibi
+  kapatılır. Yukarıda da belirttiğimiz gibi bu kapatma işlemi aslında ``mmap`` işleminden hemen sonra da
+  yapılabilir.
 
-6) Artık paylaşılan bellek alanı nesnesi ``shm_unlink`` fonksiyonu ile silinebilir. Anımsanacağı gibi bu silme
-yapılmazsa sistem reboot edilene kadar nesne hayatta kalmaya devam edecektir (kernel persistent).
-``shm_unlink`` fonksiyonunun prototipi şöyledir:
+| **6.** Artık paylaşılan bellek alanı nesnesi ``shm_unlink`` fonksiyonu ile silinebilir. Anımsanacağı gibi bu silme
+  yapılmazsa sistem reboot edilene kadar nesne hayatta kalmaya devam edecektir (kernel persistent).
+  ``shm_unlink`` fonksiyonunun prototipi şöyledir:
 
 .. code-block:: c
 
@@ -888,8 +880,8 @@ yapılmazsa sistem reboot edilene kadar nesne hayatta kalmaya devam edecektir (k
 
     int shm_unlink(const char *name);
 
-Fonksiyon paylaşılan bellek alanı nesnesinin ismini alarak onu yok eder. Başarı durumunda 0 değerine,
-başarısızlık durumunda -1 değerine geri dönmektedir. Örneğin:
+Fonksiyon paylaşılan bellek alanı nesnesinin ismini alarak onu yok eder. Başarı durumunda ``0`` değerine,
+başarısızlık durumunda ``-1`` değerine geri dönmektedir. Örneğin:
 
 .. code-block:: c
 
@@ -904,11 +896,12 @@ Aşağıdaki örnekte *posix-sharedmem-prog1* programı paylaşılan bellek alan
 *posix-sharedmem-prog2* programı da bu yazıyı alarak ekrana (``stdout`` dosyasına) yazdırmaktadır. Tabii
 *posix-sharedmem-prog1* programı sürekli paylaşılan bellek alanının başına eskisini ezecek biçimde yazıları
 yazar. Programı test ederken *posix-sharedmem-prog1* programında paylaşılan bellek alanına bir şeyler
-yazdıktan sonra *posix-sharedmem-prog2* programında ENTER tuşuna basarak o yazılanların alınmasını
+yazdıktan sonra *posix-sharedmem-prog2* programında *ENTER* tuşuna basarak o yazılanların alınmasını
 sağlamalısınız.
 
+``posix-sharedmem-prog1.c``
+
 .. code-block:: c
-    :caption: posix-sharedmem-prog1.c
 
     #include <stdio.h>
     #include <stdlib.h>
@@ -970,8 +963,9 @@ sağlamalısınız.
         exit(EXIT_FAILURE);
     }
 
+``posix-sharedmem-prog2.c``
+
 .. code-block:: c
-    :caption: posix-sharedmem-prog2.c
 
     #include <stdio.h>
     #include <stdlib.h>
