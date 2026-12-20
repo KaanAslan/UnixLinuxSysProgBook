@@ -62,5 +62,6 @@ Okuyucunun C programlama diline hâkim olduğu varsayılmaktadır.
    messagequeue
    sharedmemory
    memorymappedfiles
+   threads
    
    
