@@ -2,6 +2,10 @@
 **UNIX/Linux Sistem Programlama**
 #################################
 
+.. meta::
+   :description: UNIX/Linux sistem programlama: dosya sistemi, prosesler, proseslerarası haberleşme, POSIX fonksiyonları ve Linux sistem çağrıları üzerine Türkçe kitap.
+   :keywords: Linux programlama, UNIX programlama, sistem programlama, işletim sistemleri, POSIX, Linux çekirdeği, Linux sistem çağrıları, dosya sistemi, proseslerarası haberleşme, boru haberleşmesi, paylaşılan bellek alanları, mesaj kuyrukları
+
 .. rst-class:: lead
 
    Bu kitap **Kaan ASLAN** tarafından onun *C ve Sistem Programcıları Derneği*'nde verdiği **UNIX/Linux Sistem Programlama** 
