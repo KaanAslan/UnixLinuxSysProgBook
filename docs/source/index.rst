@@ -61,5 +61,6 @@ Okuyucunun C programlama diline hâkim olduğu varsayılmaktadır.
    pipe
    messagequeue
    sharedmemory
+   memorymappedfiles
    
    

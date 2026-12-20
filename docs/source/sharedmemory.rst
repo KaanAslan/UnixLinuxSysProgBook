@@ -505,7 +505,7 @@ Paylaşılan bellek alanları da *POSIX paylaşılan bellek alanları* denilen a
 POSIX paylaşılan bellek alanları daha önce görmüş olduğumuz POSIX mesaj kuyruklarına benzer bir arayüz
 sunmaktadır. Yani burada farklı prosesler anahtarlarla değil yine kök dizindeki dosya isimleriyle anlaşma
 sağlarlar. POSIX arayüzü, tıpkı mesaj kuyruklarında olduğu gibi daha modern bir tasarıma sahiptir. Ayrıca
-POSIX arayüzü *bellek tabanlı dosyalar (memory-mapped files)* denilen mekanizmayla da birleştirilmiş
+POSIX arayüzü *bellek eşlemli dosyalar (memory-mapped files)* denilen mekanizmayla da birleştirilmiş
 durumdadır. POSIX arayüzü yine sanki nesne bir dosyaymış gibi davranmaktadır. Ancak mesaj kuyruklarında da
 belirttiğimiz gibi özellikle eski sistemler göz önüne alındığında bir taşınabilirlik problemi burada da söz konusu 
 olabilmektedir. Ancak pek çok UNIX türevi işletim sistemi artık bu arayüzü uzun süredir destekler duruma gelmiştir. 
@@ -580,9 +580,9 @@ POSIX paylaşılan bellek alanı nesneleri Linux'ta dosya sisteminde ``/dev/shm`
 görüntülenmektedir. Yani programcı isterse bu dizin içerisindeki nesneleri komut satırında *rm* komutuyla
 silebilir.
 
-| **3.** Artık paylaşılan bellek alanı nesnesinin belleğe *haritalanması (map edilmesi)* gerekmektedir. (Klasik
-  Sistem V (XSI) paylaşılan bellek alanlarında *haritalamak (mapping)* yerine *iliştirmek (attach etmek)* terimi
-  kullanılmaktaydı. Bu arayüzde ise *iliştirmek (attach etmek)* yerine *haritalamak (mapping)* sözcüğü tercih
+| **3.** Artık paylaşılan bellek alanı nesnesinin belleğe *eşlenmesi (map edilmesi)* gerekmektedir. (Klasik
+  Sistem V (XSI) paylaşılan bellek alanlarında *eşlemek (mapping)* yerine *iliştirmek (attach etmek)* terimi
+  kullanılmaktaydı. Bu arayüzde ise *iliştirmek (attach etmek)* yerine *eşlemek (mapping)* sözcüğü tercih
   edilmiştir.) Bunun için ``mmap`` isimli oldukça geniş bir işleve sahip olan bir POSIX fonksiyonu
   kullanılmaktadır. ``mmap`` fonksiyonu pek çok UNIX türevi sistemde bir sistem fonksiyonu olarak
   gerçekleştirilmiştir. Linux sistemlerinde ``mmap`` fonksiyonu ``sys_mmap`` isimli sistem fonksiyonunu
@@ -597,24 +597,24 @@ silebilir.
 
     void *mmap(void *addr, size_t len, int prot, int flags, int fd, off_t off);
 
-Fonksiyonun birinci parametresi, *haritalama (mapping) için* önerilen (*preferred*) sanal adresi belirtmektedir.
-Programcı bu parametre yoluyla belli bir sanal adresin haritalama için kullanılmasını isteyebilir. Ancak POSIX
+Fonksiyonun birinci parametresi, *eşleme (mapping) için* önerilen (*preferred*) sanal adresi belirtmektedir.
+Programcı bu parametre yoluyla belli bir sanal adresin eşleme için kullanılmasını isteyebilir. Ancak POSIX
 standartlarına göre ``mmap`` fonksiyonu ``flags`` parametresinde ``MAP_FIXED`` bayrağı belirtilmemişse bu
 adresi tam (*exact*) olarak yani verildiği gibi kullanmayabilir. Fonksiyon bu önerilen adresin yakınlarındaki
 sayfaları tahsis edebilir ya da bu adresi hiç dikkate almayabilir. Yani buradaki adres eğer fonksiyonun
 ``flags`` parametresinde ``MAP_FIXED`` bayrağı belirtilmemişse bir ipucu (hint) niteliğindedir. Eğer bu adres
-``NULL`` olarak geçilirse bu durumda haritalama işlemi işletim sisteminin kendi belirlediği bir adresten
+``NULL`` olarak geçilirse bu durumda eşleme işlemi işletim sisteminin kendi belirlediği bir adresten
 itibaren yapılır. Kullanıcı modundaki programlarda genellikle bu parametreye ``NULL`` adres geçilmektedir.
 Linux sistemlerinde çekirdek tarafından bu birinci adres ya olduğu gibi (yani tam olarak) kullanılmakta ya da
 hiç kullanılmamaktadır.
 
-Fonksiyonun ikinci parametresi (``len`` parametresi) ne kadarlık alanın haritalanacağını belirtmektedir. Bu
+Fonksiyonun ikinci parametresi (``len`` parametresi) ne kadarlık alanın eşleneceğini belirtmektedir. Bu
 uzunluk POSIX standartlarına göre sayfa katlarında olmak zorunda değildir. Ancak pek çok sistem bu uzunluğu
 sayfa katlarına doğru yukarı yuvarlamaktadır. Yani örneğin Linux sistemlerinde biz uzunluğu ``100`` byte
 verebiliriz. Ancak çekirdek bu ``100`` değerini sayfa uzunluğu olan ``PAGE_ALIGN`` (tipik olarak ``4096``) değerine
-yuvarlayarak haritalama işlemini yapacaktır.
+yuvarlayarak eşleme işlemini yapacaktır.
 
-Fonksiyonun üçüncü parametresi (``prot`` parametresi), haritalama işleminin koruma özelliklerini
+Fonksiyonun üçüncü parametresi (``prot`` parametresi), eşleme işleminin koruma özelliklerini
 belirtmektedir. Burada belirtilen koruma özelliği işlemci düzeyinde koruma özelliğinin belirlenmesinde de
 etkili olmaktadır. Bu özellikler aşağıdaki sembolik sabitlerin bit düzeyinde OR işlemine sokulmasıyla
 oluşturulabilmektedir:
@@ -664,14 +664,14 @@ oluşturulmaktadır:
     * - Bayrak
       - İşlevi
     * - ``MAP_SHARED``
-      - Haritalama diğer prosesler ile paylaşılır; yapılan değişiklikler alttaki dosyaya yansıtılır
+      - Eşleme diğer prosesler ile paylaşılır; yapılan değişiklikler alttaki dosyaya yansıtılır
         (``msync`` ile senkronize edilir).
     * - ``MAP_PRIVATE``
-      - Copy-on-write özel haritalaması; değişiklikler dosyaya ve diğer proseslere yansımaz.
+      - Copy-on-write özel eşlemesi; değişiklikler dosyaya ve diğer proseslere yansımaz.
     * - ``MAP_FIXED``
-      - ``addr`` argümanı ipucu değil zorunludur; o bölgedeki mevcut haritalamalar sessizce kaldırılır.
+      - ``addr`` argümanı ipucu değil zorunludur; o bölgedeki mevcut eşlemeler sessizce kaldırılır.
     * - ``MAP_ANONYMOUS``
-      - Dosyaya dayanmayan, sıfırlanmış bellek haritalaması; ``fd`` yok sayılır (``-1`` verilmeli), offset ``0``
+      - Dosyaya dayanmayan, sıfırlanmış bellek eşlemesi; ``fd`` yok sayılır (``-1`` verilmeli), offset ``0``
         olmalı (POSIX.1-2024).
     * - ``MAP_ANON``
       - ``MAP_ANONYMOUS`` ile eş anlamlıdır (BSD uyumluluğu için; POSIX.1-2024).
@@ -692,18 +692,18 @@ desteklenen ek bayraklar verilmiştir:
     * - ``MAP_FILE``
       - Uyumluluk amaçlıdır; Linux'ta yok sayılır.
     * - ``MAP_32BIT``
-      - Haritalamayı adres alanının ilk ``2 GB``'sine yerleştirir (yalnızca x86-64).
+      - Eşlemeyi adres alanının ilk ``2 GB``'sine yerleştirir (yalnızca x86-64).
     * - ``MAP_GROWSDOWN``
-      - Aşağı doğru büyüyen stack benzeri haritalama; koruma sayfasına erişimde bölge genişletilir.
+      - Aşağı doğru büyüyen stack benzeri eşleme; koruma sayfasına erişimde bölge genişletilir.
     * - ``MAP_STACK``
       - Eşlemenin stack olarak kullanılacağını belirtir; Linux'ta THP'yi devre dışı bırakır (Linux 6.7).
     * - ``MAP_HUGETLB``
-      - Huge page kullanarak haritalama yapar; boyut ``MAP_HUGE_2MB``, ``MAP_HUGE_1GB`` vs ile seçilir.
+      - Huge page kullanarak eşleme yapar; boyut ``MAP_HUGE_2MB``, ``MAP_HUGE_1GB`` vs ile seçilir.
     * - ``MAP_LOCKED``
-      - Haritalanan sayfaları ``mlock(2)`` gibi RAM'de kilitler; ``mlock(2)``'tan farklı olarak sayfalar
+      - Eşlenen sayfaları ``mlock(2)`` gibi RAM'de kilitler; ``mlock(2)``'tan farklı olarak sayfalar
         kilitlenemezse ``mmap`` başarısız olmaz.
     * - ``MAP_POPULATE``
-      - Sayfa tablolarını önceden doldurur (prefault); dosya haritalandırmada read-ahead tetikler.
+      - Sayfa tablolarını önceden doldurur (prefault); dosya eşlemede read-ahead tetikler.
     * - ``MAP_NONBLOCK``
       - ``MAP_POPULATE`` ile anlamlıdır; Linux 2.6.23'ten beri ``MAP_POPULATE``'i etkisiz kılar.
     * - ``MAP_NORESERVE``
@@ -715,7 +715,7 @@ desteklenen ek bayraklar verilmiştir:
       - Anonim sayfalar sıfırlanmaz; yalnızca ``CONFIG_MMAP_ALLOW_UNINITIALIZED`` ile (genellikle NOMMU)
         etkindir.
     * - ``MAP_DROPPABLE``
-      - Bellek baskısı altında çekirdeğin içeriği atabileceği özel anonim haritalama (Linux 6.11).
+      - Bellek baskısı altında çekirdeğin içeriği atabileceği özel anonim eşleme (Linux 6.11).
     * - ``MAP_DENYWRITE``
       - Tarihsel; yok sayılır.
     * - ``MAP_EXECUTABLE``
@@ -727,8 +727,8 @@ zorundadır. Bu iki bayrak birlikte kullanılamaz:
 | ``MAP_PRIVATE``
 | ``MAP_SHARED``
 
-``MAP_PRIVATE`` ile oluşturulan haritalamaya *özel haritalama*, ``MAP_SHARED`` ile oluşturulan haritalamaya
-ise *paylaşımlı haritalama* denilmektedir. ``MAP_PRIVATE`` *copy-on-write* denilen mekanizma için
+``MAP_PRIVATE`` ile oluşturulan eşlemeye *özel eşleme*, ``MAP_SHARED`` ile oluşturulan eşlemeye
+ise *paylaşımlı eşleme* denilmektedir. ``MAP_PRIVATE`` *copy-on-write* denilen mekanizma için
 kullanılmaktadır. *Copy-on-write* işlemi "yazma yapılana kadar sanal sayfaların aynı fiziksel sayfalara
 yönlendirilmesi, ancak yazmayla birlikte o sayfaların bir kopyalarının çıkartılıp yazmanın o prosese özel
 olarak yapılması ve yapılan yazmaların paylaşılan bellek alanına yansıtılmaması" anlamına gelmektedir. Başka
@@ -738,11 +738,11 @@ bir deyişle ``MAP_PRIVATE`` bayrağı şunlara yol açmaktadır:
 - Yazma yapıldığında bu yazma işlemi paylaşılan bellek alanına yansıtılmaz. O anda yazılan sayfanın bir kopyası
   çıkartılarak yazma o kopya üzerine yapılır. Dolayısıyla başka bir proses bu yazma işlemini göremez.
 
-Bir proses ilgili paylaşılan bellek alanı nesnesini ``MAP_PRIVATE`` ile haritaladığında ve diğer proses o
+Bir proses ilgili paylaşılan bellek alanı nesnesini ``MAP_PRIVATE`` ile eşlediğinde ve diğer proses o
 alana yazma yaptığında onun yazdığını ``MAP_PRIVATE`` yapan prosesin görüp görmeyeceği POSIX standartlarında
 belirsiz (*unspecified*) bırakılmıştır. Linux sistemlerinin *man* sayfalarında da bu durum *unspecified*
-olarak belirtilmiş olsa da mevcut Linux çekirdeklerinde başka bir proses özel haritalama yapılmış yere yazma
-yaptığında bu yazma özel haritalamanın yapıldığı proseste görülmektedir. Ancak özel haritalama yapan proses
+olarak belirtilmiş olsa da mevcut Linux çekirdeklerinde başka bir proses özel eşleme yapılmış yere yazma
+yaptığında bu yazma özel eşlemenin yapıldığı proseste görülmektedir. Ancak özel eşleme yapan proses
 sayfaya yazma yaptığında artık o sayfanın kopyasından çıkartılacağı için bu yazma işleminden sonraki diğer
 prosesin yaptığı yazma işlemleri görülmemektedir. Bu durumu aşağıdaki şekil eşliğinde açıklayalım:
 
@@ -750,17 +750,17 @@ prosesin yaptığı yazma işlemleri görülmemektedir. Bu durumu aşağıdaki �
    :align: center
    :width: 820px
 
-Burada P1 prosesinin haritalamayı ``MAP_SHARED`` bayrağıyla P2 prosesinin ise ``MAP_PRIVATE`` bayrağıyla
+Burada P1 prosesinin eşlemeyi ``MAP_SHARED`` bayrağıyla P2 prosesinin ise ``MAP_PRIVATE`` bayrağıyla
 yapmış olduğunu varsayalım. P2 prosesi bu paylaşılan alana yazma yaptığında ilgili sayfanın o anda kopyası
 çıkartılıp yazma işlemi o kopyaya yapılmaktadır. Linux sistemlerinde P2 prosesi sayfaya henüz yazma
 yapmamışken P1 prosesi sayfaya yazma yaparsa P2 prosesi sayfaya yazılanları görmektedir.
 
 ``MAP_SHARED`` bayrağı yazma işleminin paylaşılan bellek alanına yapılacağını yani *copy-on-write*
-yapılmayacağını belirtmektedir. Dolayısıyla ``MAP_SHARED`` bir haritalamada paylaşılan alana yazılanlar diğer
+yapılmayacağını belirtmektedir. Dolayısıyla ``MAP_SHARED`` bir eşlemede paylaşılan alana yazılanlar diğer
 prosesler tarafından görülür. Normal olarak programcılar proseslerarası haberleşme için ``MAP_SHARED``
 bayrağını kullanırlar. ``MAP_PRIVATE`` bayrağı yalnızca bazı özel durumlarda tercih edilmektedir. Örneğin
 işletim sistemi (``exec`` fonksiyonları) çalıştırılabilir dosyanın *.data* bölümünü ``MAP_PRIVATE``
-haritalaması ile sanal belleğe yüklemektedir.
+eşlemesi ile sanal belleğe yüklemektedir.
 
 Yukarıda da belirttiğimiz gibi fonksiyonun ``flags`` parametresinde ``MAP_PRIVATE`` ve ``MAP_SHARED``
 değerlerinin yalnızca biri kullanılabilir. Ancak bu değerlerden biri ile ``MAP_FIXED`` değeri bit düzeyinde
@@ -771,13 +771,13 @@ bu adresin aynısıyla geri dönecektir. (Tabii programcının verdiği adres uy
 fonksiyon da başarısız olur.) Eğer ``MAP_FIXED`` bayrağı belirtilmişse Linux sistemlerinde birinci
 parametredeki adresin sayfa katlarında olma zorunluluğu vardır. Ancak POSIX standartları *may require* ifadesiyle
 bunun işletim sistemine bağlı olarak zorunlu tutulabileceğini belirtmektedir. ``MAP_FIXED`` ile belirtilen adreste
-daha önce bir haritalama yapıldıysa ``MAP_FIXED`` bayrağı o haritalamayı sessizce kaldırıp (``munmap``
+daha önce bir eşleme yapıldıysa ``MAP_FIXED`` bayrağı o eşlemeyi sessizce kaldırıp (``munmap``
 mekanizmasıyla) tahsisatı yine yapmaktadır. Bu nedenle ``MAP_FIXED`` kullanırken dikkat etmek gerekir.
 
 Fonksiyonun son iki parametresi ``shm_open`` fonksiyonundan elde edilmiş olan dosya betimleyicisini ve bir de
 offset değerini içermektedir. Paylaşılan bellek alanının belli bir offset'ten sonraki kısmı
-haritalanabilmektedir. Örneğin paylaşılan bellek alanı nesnemiz ``4 MB`` olsun. Biz bu nesnenin ``1 MB``'sinden
-itibaren ``64K``'lık kısmını haritalayabiliriz.
+eşlenebilmektedir. Örneğin paylaşılan bellek alanı nesnemiz ``4 MB`` olsun. Biz bu nesnenin ``1 MB``'sinden
+itibaren ``64K``'lık kısmını eşleyebiliriz.
 
 Örneğin ``mmap`` fonksiyonunu şöyle çağırabiliriz:
 
@@ -785,11 +785,11 @@ itibaren ``64K``'lık kısmını haritalayabiliriz.
 
     shmaddr = mmap(NULL, SHARED_MEM_SIZE, PROT_READ|PROT_WRITE, MAP_SHARED, fdshm, 0);
 
-Burada paylaşılan bellek alanı nesnesinin ``SHARED_MEM_SIZE`` kadar alanı haritalanmak istenmiştir. İlgili
+Burada paylaşılan bellek alanı nesnesinin ``SHARED_MEM_SIZE`` kadar alanı eşlenmek istenmiştir. İlgili
 sayfalar ``PROT_READ|PROT_WRITE`` özelliğine sahip olacaktır. Yani bu sayfalara yazma yapılabilecektir. Bu
 sayfalara yazma yapıldığında paylaşılan bellek alanı nesnesi bundan etkilenecek, yani aynı nesneyi kullanan
-diğer proseslerde de eğer ``MAP_SHARED`` ile haritalama yapılmışsa bu değişiklikler gözükecektir. Burada
-paylaşılan bellek alanı nesnesinin ``0``'ıncı offset'inden itibaren ``SHARED_MEM_SIZE`` kadar alanın hritalandığına
+diğer proseslerde de eğer ``MAP_SHARED`` ile eşleme yapılmışsa bu değişiklikler gözükecektir. Burada
+paylaşılan bellek alanı nesnesinin ``0``'ıncı offset'inden itibaren ``SHARED_MEM_SIZE`` kadar alanın eşlendiğine
 dikkat ediniz.
 
 ``mmap`` fonksiyonunun son parametresindeki offset değeri için de bir koşul vardır. Eğer ``flags``
@@ -801,7 +801,7 @@ gerekir.) Ancak ``flags`` parametresinde ``MAP_FIXED`` belirtilmemişse POSIX st
 sayfa katlarında olup olmayacağını işletim sistemini yazanların isteğine bırakmıştır. Linux çekirdeklerinde
 ``MAP_FIXED`` belirtilsin ya da belirtilmesin bu offset değeri her zaman sayfa katlarında olmak zorundadır.
 
-``mmap`` fonksiyonu başarı durumunda haritalanan sanal bellek adresine, başarısızlık durumunda ``MAP_FAILED``
+``mmap`` fonksiyonu başarı durumunda eşlenen sanal bellek adresine, başarısızlık durumunda ``MAP_FAILED``
 özel değerine geri döner. Pek çok sistemde ``MAP_FAILED`` bellekteki son adres olarak aşağıdaki biçimde
 define edilmiştir:
 
@@ -817,10 +817,10 @@ define edilmiştir:
     if (shmaddr == MAP_FAILED)
         exit_sys("mmap");
 
-Paylaşılan bellek alanı betimleyicisi haritalama işleminden sonra ``close`` fonksiyonuyla kapatılabilir. Bu
-durum haritalamayı etkilememektedir.
+Paylaşılan bellek alanı betimleyicisi eşleme işleminden sonra ``close`` fonksiyonuyla kapatılabilir. Bu
+durum eşlemeyi etkilememektedir.
 
-| **3.** Programcı paylaşılan bellek alanı ile işini bitirdikten sonra artık haritaladığı alanı prosesin sanal bellek
+| **3.** Programcı paylaşılan bellek alanı ile işini bitirdikten sonra artık eşlediği alanı prosesin sanal bellek
   alanından kaldırabilir. Bu işlem ``munmap`` POSIX fonksiyonu ile yapılmaktadır. (``mmap`` fonksiyonunu
   *malloc* gibi düşünürsek ``munmap`` fonksiyonunu da *free* gibi düşünebiliriz.) ``munmap`` fonksiyonunun
   prototipi şöyledir:
@@ -831,7 +831,7 @@ durum haritalamayı etkilememektedir.
 
     int munmap(void *addr, size_t len);
 
-Fonksiyonun birinci parametresi, daha önce haritalanan alan içerisindeki adresi, ikinci parametresi ise unmap
+Fonksiyonun birinci parametresi, daha önce eşlenen alan içerisindeki adresi, ikinci parametresi ise unmap
 edilecek alanın uzunluğunu belirtmektedir. Fonksiyon birinci parametresinde belirtilen adresten itibaren
 ikinci parametresinde belirtilen miktardaki byte'ı içeren sayfaları sanal bellek alanından serbest bırakır.
 (Örneğin buradaki adres bir sayfanın ortalarında ise ve uzunluk da başka bir sayfanın ortalarına kadar
@@ -839,31 +839,31 @@ geliyorsa bu iki sayfa da tümden unmap edilmektedir.) POSIX standartları işle
 parametrede belirtilen adresin sayfa katlarında olmasını zorlayabileceğini (*may require*) belirtmektedir.
 Linux'ta birinci parametrede belirtilen adres sayfa katlarında olmak zorundadır. Fonksiyon başarı durumunda
 ``0`` değerine, başarısızlık durumunda ``-1`` değerine geri döner ve ``errno`` değişkeni uygun biçimde set edilir.
-``munmap`` ile zaten haritalanmamış bir alan unmap edilmeye çalışılırsa fonksiyon bir şey yapmaz. Bu durumda
+``munmap`` ile zaten eşlenmemiş bir alan unmap edilmeye çalışılırsa fonksiyon bir şey yapmaz. Bu durumda
 fonksiyon başarısızlıkla geri dönmemektedir.
 
 Paylaşılan bellek alanına ilişkin dosya betimleyicisi ``close`` fonksiyonu ile kapatılabilir. Paylaşılan
 bellek alanı betimleyicisi ``close`` ile kapatıldığında ``munmap`` işlemi yapılmamaktadır. Zaten paylaşılan
-bellek alanı nesnesi haritalandıktan sonra hemen ``close`` ile kapatılabilir. Bunun haritalama işlemine bir
+bellek alanı nesnesi eşlendikten sonra hemen ``close`` ile kapatılabilir. Bunun eşleme işlemine bir
 etkisi olmaz. Ancak proses sonlandığında tabii unmap işlemi otomatik olarak yapılmaktadır.
 
-Unmap işlemi mevcut haritalamanın bir kısmına da yapılabilmektedir. Bu durumda işletim sistemi daha önce
-haritalanmış olan alanı kendisi parçalara ayırmaktadır. Örneğin:
+Unmap işlemi mevcut eşlemenin bir kısmına da yapılabilmektedir. Bu durumda işletim sistemi daha önce
+eşlenmiş olan alanı kendisi parçalara ayırmaktadır. Örneğin:
 
 .. code-block:: text
 
     xxxxmmmmmmmmmxxxx
 
-Burada *m* haritalanmış sayfaları *x* ise diğer sayfaları belirtiyor olsun. Biz de haritalama içerisinde iki
+Burada *m* eşlenmiş sayfaları *x* ise diğer sayfaları belirtiyor olsun. Biz de eşleme içerisinde iki
 sayfayı unmap edelim:
 
 .. code-block:: text
 
     xxxxmmmmxxmmmxxxx
 
-Görüldüğü gibi artık sanki iki ayrı haritalama yapılmış gibi bir durum oluşmaktadır.
+Görüldüğü gibi artık sanki iki ayrı eşleme yapılmış gibi bir durum oluşmaktadır.
 
-Yukarıda da belirttiğimiz gibi proses bittiğinde haritalanmış bütün alanlar zaten işletim sistemi tarafından
+Yukarıda da belirttiğimiz gibi proses bittiğinde eşlenmiş bütün alanlar zaten işletim sistemi tarafından
 unmap edilmektedir.
 
 | **5.** Paylaşılan bellek alanı nesnesine ilişkin betimleyici ``close`` fonksiyonu ile sanki bir dosyaymış gibi
@@ -1014,10 +1014,6 @@ sağlamalısınız.
         exit(EXIT_FAILURE);
     }
 
-===============================================================
-Paylaşılan Bellek Alanları (Sorular) ve Bellek Tabanlı Dosyalar
-===============================================================
-
 Paylaşılan Bellek Alanları Konusunda Tipik Sorular ve Yanıtları
 ===============================================================
 
@@ -1026,7 +1022,7 @@ Paylaşılan bellek alanları konusu ile ilgili tipik sorular ve yanıtları şu
 **SORU:** POSIX paylaşılan bellek alanı nesnesi nedir?
 
 **YANIT:** ``shm_open`` fonksiyonu sanki bir dosya yaratıyor gibi paylaşılan bellek alanı nesnesini
-yaratmaktadır. Aslında ortada bir dosya yoktur. Ancak gerçek dosyalar da haritalanabildiği için (ileride ele
+yaratmaktadır. Aslında ortada bir dosya yoktur. Ancak gerçek dosyalar da eşlenebildiği için (ileride ele
 alınacak) tasarım sanki *paylaşılan bellek alanı nesnesi bir dosyaymış, o nesneye bir şeyler yazdığımızda o
 dosyaya bir şeyler yazıyormuşuz* gibi yapılmıştır. Tabii ``shm_open`` sırasında işletim sistemi sanal bellek
 alanı için takas dosyalarında yer de ayırabilmektedir.
@@ -1050,20 +1046,20 @@ uzunluk verilmesi gerekir. ``ftruncate`` fonksiyonu ona bir uzunluk vermek için
 ``ftruncate`` fonksiyonu nesne yaratıldığı zaman bir kez çağrılmalıdır. Ancak aynı uzunlukla ``ftruncate``
 işleminde nesne üzerinde bir değişiklik olmayacaktır.
 
-**SORU:** ``MAP_PRIVATE`` yapılmasının ne anlamı olabilir? Çünkü özel haritalamada nesneye yapılan yazma
+**SORU:** ``MAP_PRIVATE`` yapılmasının ne anlamı olabilir? Çünkü özel eşlemede nesneye yapılan yazma
 işlemleri nesneye yansıtılmamaktadır.
 
-**YANIT:** ``MAP_PRIVATE`` ile özel haritalama yapıldığında nesneye yazma yapıldığı zaman *copy-on-write*
+**YANIT:** ``MAP_PRIVATE`` ile özel eşleme yapıldığında nesneye yazma yapıldığı zaman *copy-on-write*
 mekanizması devreye girer ve yazma yapılan sayfa paylaştırılan sayfadan ayrıştırılır. Yani ``MAP_PRIVATE`` ile
-haritalama programcılardan ziyade çekirdek tarafından kullanılmaktadır. Örneğin çalıştırılabilir dosyaların
+eşleme programcılardan ziyade çekirdek tarafından kullanılmaktadır. Örneğin çalıştırılabilir dosyaların
 yüklenmesi bu biçimde yapılmaktadır.
 
-**SORU:** ``MAP_PRIVATE`` ile özel haritalama yapıldığında başka bir proses paylaşılan bellek alanına yazma
+**SORU:** ``MAP_PRIVATE`` ile özel eşleme yapıldığında başka bir proses paylaşılan bellek alanına yazma
 yaptığında (o proses de paylaşılan bellek alanını ``MAP_SHARED`` ile açmış olsun) bu yazma işlemini
 ``MAP_PRIVATE`` yapan taraf görür mü?
 
 **YANIT:** Bu durum POSIX standartlarında *belirsiz (unspecified)* bırakılmıştır. Linux çekirdeğinde bu yazma
-*MAP_PRIVATE ile özel haritalama yapan tarafta eğer sayfada henüz copy-on-write yapılmadıysa* görülmektedir.
+*MAP_PRIVATE ile özel eşleme yapan tarafta eğer sayfada henüz copy-on-write yapılmadıysa* görülmektedir.
 
 **SORU:** ``mmap`` fonksiyonunun birinci parametresi ve sonuncu parametresi sayfa katlarında olmak zorunda
 mıdır?
@@ -1088,26 +1084,26 @@ edilmesi gerekmektedir. Yani nesnenin var olması ayrı bir durumdur onun proses
 getirilmesi ayrı bir durumdur. Kaldı ki aynı nesne aynı prosesin adres alanı içerisinde birden fazla kez de
 attach ya da map edilebilir. Örneğin tipik olarak işletim sistemi ``shm_open`` fonksiyonu ile bir paylaşılan
 bellek alanı oluşturulduğunda o alan için takas dosyası içerisinde bir yer ayırmaktadır. Sonra bu paylaşılan
-bellek alanı, prosesin sanal bellek alanına haritalandığında işletim sistemi prosesin sayfa tablosunda ilgili
+bellek alanı, prosesin sanal bellek alanına eşlendiğinde işletim sistemi prosesin sayfa tablosunda ilgili
 girişleri ayırır ve paylaşılan bellek alanı kullanılmaya başlandığında onu RAM'e çeker. Başka bir proses de
 onu kullanmak isterse o prosesin sayfa tablosunda o girişleri aynı fiziksel sayfaya yönlendirir.
 
 **SORU:** Paylaşılan bellek alanı ``shm_open`` ile açıldıktan sonra bu betimleyiciyi ne zaman kapatmalıyız?
 
-**YANIT:** Aslında haritalama işlemi yapıldıktan sonra bu betimleyiciyi hemen kapatabiliriz. Ancak bazen bu
+**YANIT:** Aslında eşleme işlemi yapıldıktan sonra bu betimleyiciyi hemen kapatabiliriz. Ancak bazen bu
 betimleyici ile başka işlemlerin yapılması da gerekebilmektedir. Örneğin ``fstat`` fonksiyonu ile bu
 betimleyiciyi kullanarak paylaşılan bellek alanının büyüklüğünü elde edebiliriz.
 
-Bellek Tabanlı Dosyalar (Memory-Mapped Files)
+Bellek Eşlemli Dosyalar (Memory-Mapped Files)
 =============================================
 
-Bellek tabanlı dosyalar (memory-mapped files) 90'lı yıllarla birlikte işletim sistemlerine sokulmuş önemli
-bir mekanizmadır. 90'ların ortalarında bellek tabanlı dosyalar POSIX IPC nesneleriyle birlikte UNIX türevi
-sistemlere de resmi olarak girmiştir. macOS sistemleri de bellek tabanlı dosyaları desteklemektedir. Microsoft
-ise ilk kez 32 bit Windows sistemlerinde (Windows NT (1993) ve sonra da Windows 95 (1995)) bellek tabanlı
+Bellek eşlemli dosyalar (memory-mapped files) 90'lı yıllarla birlikte işletim sistemlerine sokulmuş önemli
+bir mekanizmadır. 90'ların ortalarında bellek eşlemli dosyalar POSIX IPC nesneleriyle birlikte UNIX türevi
+sistemlere de resmi olarak girmiştir. macOS sistemleri de bellek eşlemli dosyaları desteklemektedir. Microsoft
+ise ilk kez 32 bit Windows sistemlerinde (Windows NT (1993) ve sonra da Windows 95 (1995)) bellek eşlemli
 dosyaları işletim sisteminin çekirdeğine dahil etmiştir.
 
-Bellek tabanlı dosyalar (memory-mapped files) adeta diskte bulunan bir dosyanın prosesin sanal bellek alanına
+Bellek eşlemli dosyalar (memory-mapped files) adeta diskte bulunan bir dosyanın prosesin sanal bellek alanına
 çekilmesi anlamına gelmektedir. Biz bir disk dosyasını bellek tabanlı biçimde açıp kullandığımızda dosya sanki
 bellekteymiş gibi bir durum oluşturulur. Biz bellekte göstericilerle dosyanın byte'larına erişiriz. Bellekte
 birtakım değişiklikler yapıldığında bu değişiklikler dosyaya yansıtılmaktadır. Böylece dosya üzerinde işlemler
@@ -1159,15 +1155,15 @@ ikinci kez dosyadan artık okuma yapılmamaktadır. Bu süreci aşağıdaki şek
                      │    (dosya)     │
                      └────────────────┘
 
-Halbuki bellek tabanlı dosyalarda tipik olarak bu iki aktarım yerine tek aktarım yapılmaktadır. Biz bir
+Halbuki bellek eşlemli dosyalarda tipik olarak bu iki aktarım yerine tek aktarım yapılmaktadır. Biz bir
 dosyayı bellek tabanlı biçimde açtığımızda dosyanın parçaları sayfa önbelleğine alınır ve bize verilen sanal
 adres aslında sayfa önbelleğindeki dosyanın parçalarının bulunduğu fiziksel sayfalara yönlendirilir. Böylece
-biz bellek tabanlı dosyaya gösterici yoluyla eriştiğimizde aslında doğrudan dosyanın sayfa önbelleğindeki
-kısmına erişmiş oluruz. Bellek tabanlı dosyalara yazma yaptığımızda aslında biz yazmayı doğrudan sayfa
+biz bellek eşlemli dosyaya gösterici yoluyla eriştiğimizde aslında doğrudan dosyanın sayfa önbelleğindeki
+kısmına erişmiş oluruz. Bellek eşlemli dosyalara yazma yaptığımızda aslında biz yazmayı doğrudan sayfa
 önbelleğine yapmış oluruz. Başka bir proses aynı dosyayı açtığında işletim sistemi onun için de aynı sayfa
 önbelleğini kullandığı için bizim yazdıklarımızı o proses ``read`` işlemleriyle okuyabilmektedir. O proses
 dosyaya ``write`` işlemleriyle yazma yaptığında da aslında yazılanlar sayfa önbelleğine yapıldığı için biz
-yazılanları bellekte hemen görürüz. Ancak POSIX standartlarında bellek tabanlı dosyaların doğrudan sayfa
+yazılanları bellekte hemen görürüz. Ancak POSIX standartlarında bellek eşlemli dosyaların doğrudan sayfa
 önbelleği gibi bir önbellek üzerinden çalışacağı yönünde bir garanti vermemiştir. Fakat modern UNIX türevi
 sistemlerdeki tasarım bu biçimdedir. Bu tasarıma *birleştirilmiş tampon önbelleği (unified buffer cache)*
 tasarımı da denilmektedir. Bu tasarımı aşağıdaki şekille betimleyebiliriz:
@@ -1203,7 +1199,7 @@ tasarımı da denilmektedir. Bu tasarımı aşağıdaki şekille betimleyebiliri
          │   DİSK (dosya)   │
          └──────────────────┘
 
-Bu şekildeki *PROSES A* bellek tabanlı dosya oluşturup buradan bir sanal adres elde etmiştir. Bu sanal adres
+Bu şekildeki *PROSES A* bellek eşlemli dosya oluşturup buradan bir sanal adres elde etmiştir. Bu sanal adres
 aslında sayfa tablosunda fiziksel bellekteki sayfa önbelleğinde bulunan dosyanın ilgili kısmına
 yönlendirilmiştir. Yani *PROSES A* bu sanal adresi kullandığında aslında dosyanın sayfa önbelleğindeki
 kısmına erişmiş olmaktadır. Şekilde *PROSES B* dosyaya yazma yapmıştır. ``write`` fonksiyonundaki ``buf``
@@ -1212,17 +1208,17 @@ hemen bellekte görecektir.
 
 Bu noktada kişilerin akıllarına şu soru gelmektedir? Biz bir dosyayı ``open`` ile açsak dosyanın tamamını
 ``read`` ile belleğe okusak sonra işlemleri bellek üzerinde yapsak, sonra da ``write`` fonksiyonu ile tek
-hamlede yine onları diske yazsak bu yöntemin bellek tabanlı dosyalardan bir farkı kalır mı? Bu soruda
-önerilen yöntem bellek tabanlı dosya çalışmasına benzemekle birlikte bellek tabanlı dosyalar bu sorudaki
+hamlede yine onları diske yazsak bu yöntemin bellek eşlemli dosyalardan bir farkı kalır mı? Bu soruda
+önerilen yöntem bellek eşlemli dosya çalışmasına benzemekle birlikte bellek eşlemli dosyalar bu sorudaki
 çalışma biçiminden oldukça farklıdır. Birincisi, dosyanın tamamının belleğe okunması yine iki tamponun
-devreye girmesine yol açmaktadır. İkincisi ise bellek tabanlı dosyalar yukarıda belirttiğimiz gibi doğrudan
+devreye girmesine yol açmaktadır. İkincisi ise bellek eşlemli dosyalar yukarıda belirttiğimiz gibi doğrudan
 sayfa önbelleği ile ilişkilendirilmektedir. Böylece her proses aslında dosyanın ilgili kısmına herhangi bir
 biçimde eriştiğinde aynı önbelleği kullanır.
 
-Bellek Tabanlı Dosya İşlemlerinin Adımları
+Bellek Eşlemli Dosya İşlemlerinin Adımları
 ==========================================
 
-Bellekte tabanlı dosya işlemleri tipik olarak aşağıdaki adımlardan geçilerek gerçekleştirilmektedir:
+Bellekte eşlemli dosya işlemleri tipik olarak aşağıdaki adımlardan geçilerek gerçekleştirilmektedir:
 
 1) Dosyanın Açılması: open
 --------------------------
@@ -1240,23 +1236,23 @@ Dosya ``open`` fonksiyonuyla açılır ve bir dosya betimleyicisi elde edilir. �
 İleride de belirtileceğimiz gibi dosyalar bellek tabanlı olarak yaratılamazlar ve dosyalara bellek tabanlı
 biçimde eklemeler yapılamaz. Yani zaten var olan dosyalar bellek tabanlı biçimde kullanılabilmektedir.
 
-2) Dosyanın Haritalanması: mmap
--------------------------------
+2) Dosyanın Eşlenmesi: mmap
+---------------------------
 
-Açılmış olan dosya ``mmap`` fonksiyonu ile prosesin sanal bellek alanına haritalanır. Yani işlemler adeta
+Açılmış olan dosya ``mmap`` fonksiyonu ile prosesin sanal bellek alanına eşlenir. Yani işlemler adeta
 önceki konuda gördüğümüz POSIX paylaşılan bellek alanlarına benzer bir biçimde yürütülmektedir. (Burada
-``shm_open`` yerine ``open`` fonksiyonunun kullanıldığını varsayabilirsiniz.) Haritalama işleminde genellikle
-``MAP_SHARED`` bayrağı kullanılır. Eğer ``MAP_PRIVATE`` ile özel haritalama yapılırsa haritalama yapılan alana
+``shm_open`` yerine ``open`` fonksiyonunun kullanıldığını varsayabilirsiniz.) Eşleme işleminde genellikle
+``MAP_SHARED`` bayrağı kullanılır. Eğer ``MAP_PRIVATE`` ile özel eşleme yapılırsa eşleme yapılan alana
 yazma yapıldığında yazma dosyaya yansıtılmaz, *copy-on-write* mekanizması devreye girer. İşletim sistemi de
-çalıştırılabilir dosyaları ve dinamik kütüphane dosyalarını ``MAP_PRIVATE`` ile özel haritalama yoluyla
+çalıştırılabilir dosyaları ve dinamik kütüphane dosyalarını ``MAP_PRIVATE`` ile özel eşleme yoluyla
 belleğe yüklemektedir.
 
 ``mmap`` fonksiyonunun son iki parametresinin dosya betimleyicisi ve dosyada bir offset belirttiğini
-anımsayınız. İşte bellek tabanlı dosyalarda dosya betimleyicisi olarak açmış olduğumuz dosyanın
+anımsayınız. İşte bellek eşlemli dosyalarda dosya betimleyicisi olarak açmış olduğumuz dosyanın
 betimleyicisini veririz. (Paylaşılan bellek alanlarında dosya betimleyicisi olarak ``shm_open``
 fonksiyonundan elde edilen betimleyicinin verildiğini anımsayınız.) Offset olarak da dosyanın neresini
-haritalayacaksak oranın başlangıç offset'ini veririz. (Haritalama sırasında dosya göstericisinin konumunun
-bir önemi yoktur. Haritalamada offset zaten ayrıca belirtilmektedir.) Örneğin:
+eşleyeceksek oranın başlangıç offset'ini veririz. (Eşleme sırasında dosya göstericisinin konumunun
+bir önemi yoktur. Eşlemede offset zaten ayrıca belirtilmektedir.) Örneğin:
 
 .. code-block:: c
 
@@ -1271,7 +1267,7 @@ bir önemi yoktur. Haritalamada offset zaten ayrıca belirtilmektedir.) Örneği
         exit_sys("mmap");
 
 Burada biz önce dosyanın uzunluğunu ``fstat`` fonksiyonu ile elde ettik sonra da ``mmap`` fonksiyonu ile
-dosyanın hepsini ``MAP_SHARED`` bayrağı ile haritaladık. Artık dosya bellektedir ve biz dosya işlemleri
+dosyanın hepsini ``MAP_SHARED`` bayrağı ile eşledik. Artık dosya bellektedir ve biz dosya işlemleri
 yerine gösterici işlemleri ile bellekteki dosyayı kullanabiliriz. Örneğin:
 
 .. code-block:: c
@@ -1287,19 +1283,19 @@ yerine gösterici işlemleri ile bellekteki dosyayı kullanabiliriz. Örneğin:
 
 Burada biz *ankara* yazısını adeta dosyanın başına yazmış oluruz.
 
-Haritalama işleminden sonra artık dosya betimleyicisi ``close`` fonksiyonuyla kapatılabilir. Yani kapatım için
+Eşleme işleminden sonra artık dosya betimleyicisi ``close`` fonksiyonuyla kapatılabilir. Yani kapatım için
 unmap işleminin beklenmesine gerek yoktur.
 
 .. code-block:: c
 
     close(fd);
 
-3) Haritalamanın Kaldırılması: munmap
--------------------------------------
+3) Eşlemenin Kaldırılması: munmap
+---------------------------------
 
-Tıpkı POSIX paylaşılan bellek alanlarında olduğu gibi işimiz bittikten sonra yapılan haritalama işlemini
+Tıpkı POSIX paylaşılan bellek alanlarında olduğu gibi işimiz bittikten sonra yapılan eşleme işlemini
 ``munmap`` fonksiyonu ile serbest bırakabiliriz. Eğer bu işlemi yapmazsak proses sonlandığında zaten
-haritalanmış alanlar otomatik olarak unmap edilecektir. Örneğin:
+eşlenmiş alanlar otomatik olarak unmap edilecektir. Örneğin:
 
 .. code-block:: c
 
@@ -1310,13 +1306,13 @@ haritalanmış alanlar otomatik olarak unmap edilecektir. Örneğin:
 --------------------------------------------
 
 Nihayet dosya betimleyicisi ``close`` fonksiyonuyla kapatılabilir. Yukarıda da belirttiğimiz gibi dosyayı
-aslında haritalama işlemi yapıldıktan hemen sonra da kapatabiliriz:
+aslında eşleme işlemi yapıldıktan hemen sonra da kapatabiliriz:
 
 .. code-block:: c
 
     close(fd);
 
-Bellek Tabanlı Dosya Örneği
+Bellek Eşlemli Dosya Örneği
 ---------------------------
 
 Aşağıdaki örnekte komut satırından alınan dosya bellek tabanlı biçimde açılmış ve dosyanın içindekiler ekrana
@@ -1374,10 +1370,10 @@ Programı çalıştırırken dosyanın başındaki ilk 6 karakterin bozulacağı
         exit(EXIT_FAILURE);
     }
 
-Bellek Tabanlı Dosyaların Açılması ve Kullanılmasındaki Ayrıntılar
+Bellek Eşlemli Dosyaların Açılması ve Kullanılmasındaki Ayrıntılar
 ==================================================================
 
-Şimdi bellek tabanlı dosyaları (memory-mapped files) açarken ve kullanırken süreçteki bazı ayrıntılar
+Şimdi bellek eşlemli dosyaları (memory-mapped files) açarken ve kullanırken süreçteki bazı ayrıntılar
 üzerinde duralım.
 
 - Dosyayı bizim ``mmap`` fonksiyonundaki sayfa koruma özelliklerine uygun açmamız gerekir. Örneğin biz
@@ -1387,15 +1383,15 @@ Bellek Tabanlı Dosyaların Açılması ve Kullanılmasındaki Ayrıntılar
   dosyaya yazma hakkımız olsa da sayfa özellikleri *read only* olduğu için o bellek bölgesine yazma
   yapılırken program ``SIGSEGV`` sinyali ile sonlandırılacaktır.
 
-- Bellek tabanlı dosyaların ``O_WRONLY`` modunda açılması probleme yol açabilmektedir. Çünkü böyle açılmış
-  olan bir dosyanın ``mmap`` fonksiyonunda ``PROT_WRITE`` olarak haritalanması gerekir. Halbuki Intel gibi
+- Bellek eşlemli dosyaların ``O_WRONLY`` modunda açılması probleme yol açabilmektedir. Çünkü böyle açılmış
+  olan bir dosyanın ``mmap`` fonksiyonunda ``PROT_WRITE`` olarak eşlenmesi gerekir. Halbuki Intel gibi
   bazı işlemcilerde ``PROT_WRITE`` zaten aynı zamanda okuma izni anlamına da gelmektedir. Yani örneğin
   Intel'de ``PROT_READ`` diye bir sayfa özelliği yoktur. Intel'de ``PROT_WRITE`` aslında
   ``PROT_READ|PROT_WRITE`` ile aynı anlamına gelmektedir. Dolayısıyla biz dosyayı ``O_WRONLY`` modunda açıp
   ``mmap`` fonksiyonunda ``PROT_WRITE`` özelliğini belirtirsek bu ``PROT_WRITE`` aynı zamanda okuma izni
   anlamına da geldiği için ``mmap`` başarısız olacak ve ``errno`` ``EACCES`` değeri ile set edilecektir.
-  POSIX standartlarında da bellek tabanlı dosyaların (aynı durum ``shm_open`` için de geçerli) açılırken
-  *read* özelliğinin olması gerektiği belirtilmiştir. Yani POSIX standartları da *bellek tabanlı dosyaların
+  POSIX standartlarında da bellek eşlemli dosyaların (aynı durum ``shm_open`` için de geçerli) açılırken
+  *read* özelliğinin olması gerektiği belirtilmiştir. Yani POSIX standartları da *bellek eşlemli dosyaların
   O_WRONLY modda açılamayacağını açılırsa mmap fonksiyonunun başarısız olacağını ve errno değerinin EACCES
   olarak set edileceğini* belirtmektedir.
 
@@ -1405,15 +1401,15 @@ Bellek Tabanlı Dosyaların Açılması ve Kullanılmasındaki Ayrıntılar
 
 - Anımsanacağı gibi ``mmap`` fonksiyonunun offset parametresinin Linux sistemlerinde sayfa uzunluğunun
   katlarında olması gerekiyordu (POSIX bunu *may require* biçiminde belirtmiştir). Yani Linux'ta biz dosyayı
-  zaten ancak sayfa katlarından itibaren haritalayabilmekteyiz. Bu durumda Linux'ta zaten haritalamadan elde
+  zaten ancak sayfa katlarından itibaren eşleyebilmekteyiz. Bu durumda Linux'ta zaten eşlemeden elde
   edilen adresler sayfa katlarına ilişkindir.
 
 - Biz normal bir dosyayı büyütmek için dosya göstericisini EOF durumuna çekip yazma yapıyorduk. Ya da benzer
   işlemi ``truncate`` ve ``ftruncate`` fonksiyonlarıyla da dosyayı büyütebiliyorduk. Halbuki bellek tabanlı
   olarak açılmış olan dosyalar bellek üzerinde hiçbir biçimde büyütülememektedir.
 
-- Biz bir dosyayı ``mmap`` fonksiyonu ile dosya uzunluğundan daha fazla uzunlukta haritalayabiliriz. Örneğin
-  dosya 10000 byte uzunlukta olduğu halde biz dosyayı 20000 byte olarak haritalayabiliriz. Bu durumda
+- Biz bir dosyayı ``mmap`` fonksiyonu ile dosya uzunluğundan daha fazla uzunlukta eşleyebiliriz. Örneğin
+  dosya 10000 byte uzunlukta olduğu halde biz dosyayı 20000 byte olarak eşleyebiliriz. Bu durumda
   ``mmap`` fonksiyonu başarısız olmaz. Dosyanın bellekteki son sayfasına erişimde de bir sorun oluşmaz.
   Örneğin sayfaların 4K = 4096 byte büyüklüğünde olduğunu varsayalım (tipik değer). Bu dosya için fiziksel
   bellekte 3 sayfa tahsis edilecektir:
@@ -1438,7 +1434,7 @@ Bellek Tabanlı Dosyaların Açılması ve Kullanılmasındaki Ayrıntılar
 
   Görüldüğü gibi dosyanın son kısmındaki sayfada 2288 byte kullanılmayan bir alan bulunmaktadır. İşte bu
   alana erişimde bir sakınca yoktur. Ancak bu alana yapılan yazmalar dosyaya yansıtılmayacaktır. Biz
-  örneğimizde bu dosyanın 20000 byte olarak haritalandığını varsaydık. Ancak işletim sistemi ``3 * 4096``'nın
+  örneğimizde bu dosyanın 20000 byte olarak eşlendiğini varsaydık. Ancak işletim sistemi ``3 * 4096``'nın
   dışında gerçek anlamda bir sanal bellek tahsisatı ya da fizik bellek tahsisatı yapmamaktadır. Örneğimizde
   ``3 * 4096``'dan itibaren 20000 byte'a kadar erişimler ``SIGBUS`` sinyalinin oluşmasına yol açacaktır.
   ``SIGBUS`` sinyali prosesin sonlandırılmasına neden olmaktadır. Yani bu durumda erişimi yapan program
@@ -1447,7 +1443,7 @@ Bellek Tabanlı Dosyaların Açılması ve Kullanılmasındaki Ayrıntılar
 Sayfa Önbelleği ve Unified Buffer Cache
 =======================================
 
-Bellek tabanlı dosyaların çalışma mekanizmasının iyi anlaşılması için ``read`` ve ``write`` işlemlerinin nasıl
+Bellek eşlemli dosyaların çalışma mekanizmasının iyi anlaşılması için ``read`` ve ``write`` işlemlerinin nasıl
 yapıldığı hakkında bazı ayrıntıların bilinmesi gerekir. Biz aslında kursumuzun dosya işlemlerini ele
 aldığımız bölümde bu ayrıntılardan bahsetmiştik. Burada yeniden işletim sisteminin dosyalar için oluşturduğu
 önbellek mekanizmasından bahsetmek istiyoruz.
@@ -1468,7 +1464,7 @@ ve bunun sonucu olarak önemli bir performans kazancı sağlanmaktadır.
 
 POSIX standartlarına göre ``read`` ve ``write`` fonksiyonu geri döndüğünde artık işlem tamamlanmıştır.
 ``write`` fonksiyonu geri döndüğünde sistem genelinde aynı dosyanın aynı kısmından ``read`` yapan prosesler bu
-``write`` tarafından yazılmış olanları okumak zorundadır. Yukarıda da belirttiğimiz gibi bellek tabanlı
+``write`` tarafından yazılmış olanları okumak zorundadır. Yukarıda da belirttiğimiz gibi bellek eşlemli
 dosyalar da zaten aynı önbelleği kullanmaktadır. Bu tasarıma *unified buffer cache* dendiğini belirtmiştik.
 
 Peki biz bir dosyayı bellek tabanlı olarak açıp o bellek alanını güncellediğimizde oradaki güncellemelerin
@@ -1559,9 +1555,9 @@ msync Fonksiyonu
 ================
 
 Yukarıda da belirttiğimiz gibi her ne kadar Linux gibi *unified buffer cache* tasarımını kullanan işletim
-sistemlerinde bellek tabanlı dosyalar üzerinde yapılan işlemler sistem genelinde ``read``/``write``
+sistemlerinde bellek eşlemli dosyalar üzerinde yapılan işlemler sistem genelinde ``read``/``write``
 işlemleri tarafından görülse de POSIX standartlarında bunun bir garantisi yoktur. POSIX standartlarında
-bellek tabanlı dosyalar üzerinde yapılan işlemler ile ``read``/``write`` mekanizmasıyla yapılan işlemlerin
+bellek eşlemli dosyalar üzerinde yapılan işlemler ile ``read``/``write`` mekanizmasıyla yapılan işlemlerin
 tutarlılığının sağlanması için ``msync`` isimli fonksiyon bulundurulmuştur. ``msync`` fonksiyonunun
 prototipi şöyledir:
 
@@ -1571,7 +1567,7 @@ prototipi şöyledir:
 
     int msync(void *addr, size_t len, int flags);
 
-Fonksiyonun birinci parametresi bellek tabanlı dosyaya ilişkin bellek alanının adresini, ikinci parametresi
+Fonksiyonun birinci parametresi bellek eşlemli dosyaya ilişkin bellek alanının adresini, ikinci parametresi
 alanın uzunluğunu belirtmektedir. POSIX standartlarına göre birinci parametrede belirtilen adresin *sayfa
 katlarında olması zorunlu değildir, ancak işletim sistemi bunu zorunlu yapabilir (may require)*. Linux
 sistemlerinde bu adresin sayfa katlarında olması zorunlu tutulmuştur. POSIX standartlarına göre ikinci
@@ -1580,7 +1576,7 @@ belirtilen adres sayfa katlarında olsun. Biz ikinci parametre için 7000 girers
 8192 girmişiz gibi etki oluşacaktır.) Fonksiyonun son parametresi flush işleminin yönünü belirtmektedir. Bu
 parametre aşağıdaki bayraklardan yalnızca birini alabilir:
 
-``MS_SYNC``: Burada yön bellekten diske doğrudur. Yani biz bellek tabanlı dosyanın bellek alanında değişiklik
+``MS_SYNC``: Burada yön bellekten diske doğrudur. Yani biz bellek eşlemli dosyanın bellek alanında değişiklik
 yaptığımızda bunun diskteki dosyaya yansıtılabilmesini garanti etmek için ``MS_SYNC`` bayrağını
 kullanabiliriz. Bu bayrak aynı zamanda ``msync`` fonksiyonu geri döndüğünde flush işleminin bittiğinin garanti
 edilmesini sağlamaktadır. Yani bu bayrağı kullandığımızda ``msync`` fonksiyonu flush işlemi bitince geri
@@ -1594,12 +1590,12 @@ zorunda değildir.
 alanına erişildiğinde dosyanın ilgili kısmı yine belleğe çekilir. Dolaylı olarak bu bayrak diskten belleğe
 tutarlılık işlevini yerine getirmektedir.
 
-``munmap`` işlemi ile bellek tabanlı dosyanın bellek alanı unmap edilirken zaten ``msync`` işlemi
+``munmap`` işlemi ile bellek eşlemli dosyanın bellek alanı unmap edilirken zaten ``msync`` işlemi
 yapılmamaktadır.
 
 Fonksiyon başarı durumunda 0 değerine, başarısızlık durumunda -1 değerine geri dönmektedir.
 
-Bu durumda biz POSIX standartlarına uygunluk bakımından örneğin bir bellek tabanlı dosyanın bellek alanına bir
+Bu durumda biz POSIX standartlarına uygunluk bakımından örneğin bir bellek eşlemli dosyanın bellek alanına bir
 şeyler yazdığımızda o alanın flush edilmesi için ``MS_SYNC`` ya da ``MS_ASYNC`` bayraklarıyla ``msync``
 çağrısını yapmamız gerekir:
 
@@ -1616,8 +1612,8 @@ Bu durumda biz POSIX standartlarına uygunluk bakımından örneğin bir bellek 
 Burada ``msync`` fonksiyonuna biz uzunluk olarak 6 değerini geçtik. Tabii sistem aslında bir sayfayı flush
 etmektedir.
 
-Yine POSIX standartlarına uygunluk bakımından dışarıdan bir prosesin bellek tabanlı dosyada değişiklik yapması
-durumunda onun bellek tabanlı dosyanın bellek alanına yansıtılabilmesi için ``MS_INVALIDATE`` bayrağı ile
+Yine POSIX standartlarına uygunluk bakımından dışarıdan bir prosesin bellek eşlemli dosyada değişiklik yapması
+durumunda onun bellek eşlemli dosyanın bellek alanına yansıtılabilmesi için ``MS_INVALIDATE`` bayrağı ile
 ``msync`` fonksiyonunun çağrılması gerekmektedir. Örneğin:
 
 .. code-block:: c
@@ -1634,7 +1630,7 @@ durumunda onun bellek tabanlı dosyanın bellek alanına yansıtılabilmesi içi
 ``MS_SYNC|MS_INVALIDATE`` biçiminde birlikte yapmaya çalışmayınız.
 
 Linux gibi *unified buffer cache* tasarımına sahip olan sistemlerde ``msync`` kullanılmasına hiç gerek yok
-mudur? Biz bellek tabanlı dosyalardaki bellek alanının işletim sisteminin sayfa önbelleği üzerinde
+mudur? Biz bellek eşlemli dosyalardaki bellek alanının işletim sisteminin sayfa önbelleği üzerinde
 oluşturulduğunu ve bu sayfa önbelleğinin işletim sistemi tarafından belli periyotlarla flush edildiğini
 belirtmiştik. İşte Linux gibi *unified buffer cache* tasarımına sahip olan sistemlerde programcı işletim
 sisteminin sayfa önbelleğinin otomatik flush yapmasını beklemeden ``msync`` fonksiyonuyla flush işlemini o
@@ -1694,23 +1690,19 @@ Aşağıda ``msync`` fonksiyonunun kullanımına ilişkin bir örnek verilmişti
         exit(EXIT_FAILURE);
     }
 
-=======================================================================
-Özel ve Anonim Haritalama, Sayfaların Kilitlenmesi ve Thread'lere Giriş
-=======================================================================
+Özel Eşleme (MAP_PRIVATE) ve Copy-on-Write
+==========================================
 
-Özel Haritalama (MAP_PRIVATE) ve Copy-on-Write
-==============================================
-
-Peki bellek tabanlı dosyanın ``MAP_PRIVATE`` ile özel haritalanmasının bir amacı olabilir mi? İşte daha
-önceden de belirttiğimiz gibi özel haritalama *copy-on-write* denilen mekanizması için kullanılmaktadır.
-Örneğin iki proses aynı dosyayı ``MAP_PRIVATE`` ile özel haritalarsa işletim sistemi bu iki prosesin dosyasını
+Peki bellek eşlemli dosyanın ``MAP_PRIVATE`` ile özel eşlenmesinin bir amacı olabilir mi? İşte daha
+önceden de belirttiğimiz gibi özel eşleme *copy-on-write* denilen mekanizması için kullanılmaktadır.
+Örneğin iki proses aynı dosyayı ``MAP_PRIVATE`` ile özel eşlerse işletim sistemi bu iki prosesin dosyasını
 fiziksel bellekte aynı sayfa önbelleğini (page cache) belirtecek biçimde ayarlar, ancak proseslerden biri
 dosyaya yazma yaptığında bu yazma dosyaya değil, önbelleğin o anda çıkartılan başka bir kopyasına
 yapılmaktadır. Yani *copy-on-write* şu anlama gelmektedir: *Okuma yapıldığı sürece aynı tamponu paylaş, yazma
 yapıldığında o sayfayı ayır*. *Copy-on-write* yapıldığında işletim sistemi sanal bellekte yer açmak için
 kopyası çıkartılmış sayfayı artık takas dosyalarına (swap files) yazmaktadır.
 
-Bellek tabanlı dosyalarda özel haritalama özellikle işletim sistemi tarafından *çalıştırılabilir
+Bellek eşlemli dosyalarda özel eşleme özellikle işletim sistemi tarafından *çalıştırılabilir
 (executable)* dosyaların ve *dinamik kütüphanelerin* yüklenmesi sürecinde kullanılmaktadır. Bir ELF
 dosyasının içerisinde tipik olarak aşağıdaki üç bölüm (section) bulunmaktadır:
 
@@ -1721,28 +1713,28 @@ dosyasının içerisinde tipik olarak aşağıdaki üç bölüm (section) bulunm
     .bss
 
 ELF formatı *bölümlerden (sections)* oluşmaktadır. ``exec`` fonksiyonları ELF formatını yüklerken read-only
-olmayan her bölümü özel haritalama yaparak bellek tabanlı bir biçimde belleğe yüklemektedir. Dolayısıyla bir
+olmayan her bölümü özel eşleme yaparak bellek tabanlı bir biçimde belleğe yüklemektedir. Dolayısıyla bir
 programı ikinci kez çalıştırdığımızda aslında mümkün olduğunca aynı fiziksel bellek kullanılmakta bir proses
 yazma yaptığında ilgili sayfa *copy-on-write* mekanizması yoluyla birbirinden ayrılmaktadır. Yani özel
-haritalamayı işletim sistemi çalıştırılabilir program dosyalarını ve dinamik kütüphane dosyalarını yüklerken
+eşlemeyi işletim sistemi çalıştırılabilir program dosyalarını ve dinamik kütüphane dosyalarını yüklerken
 de kullanmaktadır.
 
-Anonim Haritalama (MAP_ANONYMOUS)
-=================================
+Anonim Eşleme (MAP_ANONYMOUS)
+=============================
 
-Şimdi de ``mmap`` fonksiyonunun ``MAP_ANONYMOUS`` bayrağı üzerinde durmak istiyoruz. Bu bayrakla haritalama
-yapıldığında bu duruma Linux sistemlerinde *anonim haritalama (anonymous mapping)* denilmektedir. Anonim
-haritalama, dosya üzerinde (yani bellek tabanlı dosya biçiminde) bir betimleyici kullanarak
-yapılamamaktadır. Dolayısıyla anonim haritalama yapılırken ``mmap`` fonksiyonunun son iki parametresi olan
+Şimdi de ``mmap`` fonksiyonunun ``MAP_ANONYMOUS`` bayrağı üzerinde durmak istiyoruz. Bu bayrakla eşleme
+yapıldığında bu duruma Linux sistemlerinde *anonim eşleme (anonymous mapping)* denilmektedir. Anonim
+eşleme, dosya üzerinde (yani bellek eşlemli dosya biçiminde) bir betimleyici kullanarak
+yapılamamaktadır. Dolayısıyla anonim eşleme yapılırken ``mmap`` fonksiyonunun son iki parametresi olan
 ``fd`` ve ``offset`` parametreleri dikkate alınmamaktadır. Ancak her ne kadar bu iki parametre dikkate
-alınmıyorsa da POSIX standartları anonim haritalama yapılırken ``fd`` parametresine -1, ``offset``
+alınmıyorsa da POSIX standartları anonim eşleme yapılırken ``fd`` parametresine -1, ``offset``
 parametresine de 0 girilmesini zorunlu tutmaktadır.
 
-Peki anonim haritalama nedir? Anonim haritalamada *kalıcı yer olarak (backing store)* dosya değil doğrudan
-işletim sisteminin *takas dosyaları* kullanılmaktadır. Böylece aslında anonim haritalama adeta bellek
+Peki anonim eşleme nedir? Anonim eşlemede *kalıcı yer olarak (backing store)* dosya değil doğrudan
+işletim sisteminin *takas dosyaları* kullanılmaktadır. Böylece aslında anonim eşleme adeta bellek
 tahsisatı anlamına gelmektedir. Zaten glibc kütüphanesindeki ``malloc`` ve ``realloc`` fonksiyonları
 (``calloc`` zaten ``malloc`` çağrılarak yazılmıştır) arka planda heap alanını ``brk`` fonksiyonuyla ya da
-anonim haritalamalarla oluşturmaktadır. *glibc* kütüphanesinde ``malloc`` fonksiyonu tipik olarak şöyle
+anonim eşlemelerle oluşturmaktadır. *glibc* kütüphanesinde ``malloc`` fonksiyonu tipik olarak şöyle
 gerçekleştirilmiştir:
 
 - Eğer programın ana thread'inde 128K'yı geçmeyen tahsisatlar yapılıyorsa doğrudan ``brk`` fonksiyonuyla
@@ -1751,10 +1743,10 @@ gerçekleştirilmiştir:
 - Eğer programın diğer thread'lerinde tahsisat yapılıyorsa ya da 128K'dan büyük bir alan tahsis ediliyorsa bu
   durumda ``malloc`` ``mmap`` fonksiyonuyla tahsisatı yapıp orayı heap organizasyonuna dahil etmektedir.
 
-Peki biz ``malloc`` ile tahsisat yapmak yerine tahsisatı ``mmap`` fonksiyonuyla anonim haritalama ile yapamaz
-mıyız? Tabii yapabiliriz. Ancak anonim haritalama sayfa katlarında tahsisat yapmaktadır. Oysa ``malloc``
-fonksiyonu byte temelinde tahsisat yapar. Bu durumda anonim haritalama yerine ``malloc`` işlemi genel olarak
-daha uygundur. Fakat yine de büyük blokların tahsis edilmesi gibi durumlarda anonim haritalama daha doğrudan
+Peki biz ``malloc`` ile tahsisat yapmak yerine tahsisatı ``mmap`` fonksiyonuyla anonim eşleme ile yapamaz
+mıyız? Tabii yapabiliriz. Ancak anonim eşleme sayfa katlarında tahsisat yapmaktadır. Oysa ``malloc``
+fonksiyonu byte temelinde tahsisat yapar. Bu durumda anonim eşleme yerine ``malloc`` işlemi genel olarak
+daha uygundur. Fakat yine de büyük blokların tahsis edilmesi gibi durumlarda anonim eşleme daha doğrudan
 ve daha hızlı bir tahsisata olanak verebilmektedir. Zaten *glibc* kütüphanesi 128K'ya eşit ya da ondan büyük
 olan ``malloc`` tahsisatlarında doğrudan tahsisatı ``mmap`` fonksiyonuyla yapmaktadır.
 
@@ -1763,23 +1755,23 @@ ve ``offset`` parametreleri dikkate alınmamaktadır. Ancak POSIX standartları 
 ``offset`` parametresinin de 0 olarak girilmesini zorunlu tutmaktadır. Bu parametreler bu biçimde girilmezse
 fonksiyon bunları kullanmayacak olsa da başarısızlıkla geri dönebilmektedir.
 
-Görüldüğü gibi ``mmap`` fonksiyonu paylaşılan bellek alanları için ve bellek tabanlı dosya işlemi yapmak için
+Görüldüğü gibi ``mmap`` fonksiyonu paylaşılan bellek alanları için ve bellek eşlemli dosya işlemi yapmak için
 kullanılmanın yanı sıra tamamen bellek tahsisatı için de kullanılabilmektedir. ``mmap`` fonksiyonunun bellek
-tahsisatı amacıyla kullanımına *anonim haritalama (anonymous mapping)* denilmektedir.
+tahsisatı amacıyla kullanımına *anonim eşleme (anonymous mapping)* denilmektedir.
 
 ``MAP_ANONYMOUS`` bayrağı tek başına değil ``MAP_PRIVATE`` ya da ``MAP_SHARED`` ile birlikte
 kullanılmaktadır. En normal durum ``MAP_ANONYMOUS`` bayrağı ile ``MAP_PRIVATE`` bayrağının birlikte
 kullanılmasıdır. Peki ``MAP_ANONYMOUS|MAP_PRIVATE`` ile ``MAP_ANONYMOUS|MAP_SHARED`` arasında ne farklılık
-vardır? İşte bu iki haritalama arasında ``fork`` işlemi söz konusu olduğunda farklılık oluşmaktadır.
-``MAP_ANONYMOUS|MAP_SHARED`` uygulandığında ``fork`` yapıldıktan sonra anonim haritalama alt prosese aynı
+vardır? İşte bu iki eşleme arasında ``fork`` işlemi söz konusu olduğunda farklılık oluşmaktadır.
+``MAP_ANONYMOUS|MAP_SHARED`` uygulandığında ``fork`` yapıldıktan sonra anonim eşleme alt prosese aynı
 biçimde aktarılmaktadır. Yani bu durumda alt proses ve üst proses tahsis edilmiş alanı da takas alanını da
 ortak kullanacaktır. Biri o alanda değişiklik yaptığında diğeri o değişikliği görecektir. Ancak
-``MAP_ANONYMOUS|MAP_PRIVATE`` ile haritalama yapıldığında proseslerden biri alana bir şey yazdığında artık
+``MAP_ANONYMOUS|MAP_PRIVATE`` ile eşleme yapıldığında proseslerden biri alana bir şey yazdığında artık
 *copy-on-write* mekanizması devreye girecek ve yazılanı diğer proses görmeyecektir. Örneğin ``malloc``
 fonksiyonu da arka planda büyük alanları ``mmap`` ile tahsis ederken ``MAP_ANONYMOUS|MAP_PRIVATE`` ile
-haritalama yapmaktadır.
+eşleme yapmaktadır.
 
-Aşağıdaki örnekte ``mmap`` ile anonim haritalama örneği verilmiştir.
+Aşağıdaki örnekte ``mmap`` ile anonim eşleme örneği verilmiştir.
 
 .. code-block:: c
 
@@ -1813,19 +1805,19 @@ Aşağıdaki örnekte ``mmap`` ile anonim haritalama örneği verilmiştir.
         exit(EXIT_FAILURE);
     }
 
-Haritalanan Alanların Sıfırlanması
-----------------------------------
+Eşlenen Alanların Sıfırlanması
+------------------------------
 
 POSIX standartlarına göre ``mmap`` fonksiyonunda bir tahsisat yapıldığında dosyaya ilişkin olmayan tüm alanlar
-otomatik olarak sıfırlanmaktadır. Linux sistemlerinde de durum böyledir. Default olarak anonim haritalama
+otomatik olarak sıfırlanmaktadır. Linux sistemlerinde de durum böyledir. Default olarak anonim eşleme
 yapıldığında da tahsis edilen alan sıfırlanmaktadır. Ancak Linux'ta, POSIX'te olmayan ``MAP_UNINITIALIZED``
 isimli bir bayrak da vardır. Eğer bu bayrak kullanılırsa tahsis edilen alanlar sıfırlanmaz. Bazen programcılar
 tahsisatı hızlandırmak için ``MAP_ANONYMOUS|MAP_PRIVATE|MAP_UNINITIALIZED`` biçiminde bayrak kombinasyonu
 kullanabilmektedir.
 
 Daha önceden de çalıştırılabilir dosyaların ``exec`` fonksiyonları tarafından *bölüm bölüm (section
-section)* belleğe ``mmap`` fonksiyonuyla haritalandığını belirtmiştik. İşte ilk değer verilmemiş global
-değişkenlerin bulunduğu *.bss* alanı da zaten haritalama yapılırken sıfırlanmaktadır.
+section)* belleğe ``mmap`` fonksiyonuyla eşlendiğini belirtmiştik. İşte ilk değer verilmemiş global
+değişkenlerin bulunduğu *.bss* alanı da zaten eşleme yapılırken sıfırlanmaktadır.
 
 O_DIRECT Bayrağı
 ================
@@ -2012,11 +2004,11 @@ mevcut çekirdeklerde oldukça yükseltilmiştir.
 MAP_LOCKED Bayrağı
 ------------------
 
-Sayfa kilitleme işlemi Linux sistemlerinde ``mmap`` fonksiyonu ile haritalama işlemi sırasında haritalanacak
+Sayfa kilitleme işlemi Linux sistemlerinde ``mmap`` fonksiyonu ile eşleme işlemi sırasında eşlenecek
 alan için de ``MAP_LOCKED`` bayrağı kullanılarak da (bu bayrak POSIX standartlarında yoktur) yapılabilmektedir.
-Yani biz bu sayede haritalama yaptığımız alanları aynı zamanda belleğe de kilitleyebiliriz. Tabii burada da
+Yani biz bu sayede eşleme yaptığımız alanları aynı zamanda belleğe de kilitleyebiliriz. Tabii burada da
 prosesin ``RLIMIT_MEMLOCK`` kaynak limiti bir kısıt oluşturmaktadır. Ancak Linux sistemlerinde ``mmap``
-fonksiyonundaki ``MAP_LOCKED`` bayrağı tüm haritalanan sayfaları o anda RAM'e çekemeyebilmektedir. Bu durumda
+fonksiyonundaki ``MAP_LOCKED`` bayrağı tüm eşlenen sayfaları o anda RAM'e çekemeyebilmektedir. Bu durumda
 fonksiyon başarısız olmaz. Yani başka bir deyişle bu davranış ``mlock`` kadar kesin bir etki
 oluşturmamaktadır. Aynı davranış aslında Linux'a özgü biçimde klasik Sistem V paylaşılan bellek alanlarında
 da ``shmctl`` fonksiyonunda bazı küçük farklılıklarla sağlanabilmektedir.
