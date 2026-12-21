@@ -32,34 +32,12 @@ Biz kitabımızda UNIX/Linux sistemlerindeki işletim sistemi çekirdeği ile il
 eninde sonunda işlemler burada anlatacak olduğumuz POSIX thrad fonksiyonlarıyla yapılmaktadır. Linux sistemlerinde bu durumu
 aşağıdaki şekille betimleyebiliriz:
 
-.. code-block:: text
+.. figure:: _static/thread-api-stack.png
+   :align: center
+   :width: 65%
 
-    ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐
-    │       C++        │  │     C (C11)      │  │       .NET       │  │       Java       │  │       Rust       │
-    │   std::thread    │  │  thrd_create()   │  │  Thread.Start()  │  │  Thread.start()  │  │ thread::spawn()  │
-    ├──────────────────┤  ├──────────────────┤  ├──────────────────┤  ├──────────────────┤  ├──────────────────┤
-    │    libstdc++     │  │    glibc C11     │  │   CoreCLR PAL    │  │   HotSpot JVM    │  │     Rust std     │
-    └─────────┬────────┘  └─────────┬────────┘  └─────────┬────────┘  └─────────┬────────┘  └─────────┬────────┘
-              │                     │                     │                     │                     │
-              └─────────────────────┴─────────────────────┼─────────────────────┴─────────────────────┘
-                                                          ▼
-    ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-    │                                    POSIX Threads API  —  <pthread.h>                                     │
-    │             pthread_create · pthread_join · pthread_mutex_* · pthread_cond_* · pthread_key_*             │
-    └─────────────────────────────────────────────────────┬────────────────────────────────────────────────────┘
-                                                          ▼
-    ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-    │                                    Sistem çağrısı: clone3() / clone()                                    │
-    │             CLONE_VM | CLONE_FS | CLONE_FILES | CLONE_SIGHAND | CLONE_THREAD | CLONE_SYSVSEM             │
-    └─────────────────────────────────────────────────────┬────────────────────────────────────────────────────┘
-                                                          ▼
-    ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-    │                                               Linux Kernel                                               │
-    │              kernel_clone() → copy_process() → yeni task_struct (aynı mm_struct paylaşılır)              │
-    └──────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-
-Thread Kavramı
---------------
+Thread Nedir?
+=============
 
 İşletim sistemlerinde bir prosesin bağımsız olarak çizelgelenen akışlarına *thread* denilmektedir. (Thread
 sözcüğü İngilizce *iplik* anlamına gelmektedir. Akışlar ipliklere benzetilerek bu sözcük uydurulmuştur.)
@@ -67,7 +45,7 @@ Proses kavramı çalışmakta olan programın tüm bilgilerini içermektedir. Oy
 belirtmektedir. Bir proses tek bir akışa sahip olmak zorunda değildir. Prosesler birden fazla akışa sahip
 olabilmektedir. İşte prosesin bu bağımsız akışlarına *thread* denilmektedir. İşletim sistemlerinin
 *çizelgeleyici (scheduler)* alt sistemleri prosesleri değil thread'leri çizelgelemektedir. Yani çizelgeleyici
-alt sistem bir thread'i çalıştırıp belli bir quanta süresi dolduğunda ona ara vermekte ve diğer bir thread'i
+alt sistem bir thread'i çalıştırıp belli bir quantum süresi dolduğunda ona ara vermekte ve diğer bir thread'i
 CPU'ya atamaktadır. Ara verilen thread ile akışın CPU'ya verildiği thread aynı prosesin thread'leri
 olabileceği gibi farklı proseslerin thread'leri de olabilmektedir.
 
@@ -95,11 +73,11 @@ olabileceği gibi farklı proseslerin thread'leri de olabilmektedir.
                   ⋮        ⋮      ⋮      ⋮
 
 Prosesler çalışmasına tek bir thread'le başlamaktadır. Yani ``fork`` işlemi ile aslında tek bir thread
-yaratılmaktadır. Bu thread'e prosesin ana thread'i (main thread) denilmektedir. Yani bir proses birden fazla
-thread'e sahipken ``fork`` işlemi yapılsa bile yeni yaratılan alt proses tek bir thread ile yaratılmaktadır.
-O tek thread çalışmaya ``fork`` işleminin yapıldığı thread'in koduyla başlamaktadır. Proses çalışmaya tek bir
-thread'le başladığına göre prosesin diğer thread'leri proses yaratıldıktan sonra programcı tarafından
-yaratılmaktadır. ``exec`` işlemi yapıldığında yine prosesin tüm thread'leri yok edilir. ``exec`` yapılan
-program tek bir thread'le çalışmaya başlar. Örneğin biz ``fork`` ve ``exec`` ile *sample* programını
-çalıştırdığımızda *sample* programı çalışmasına tek bir thread ile başlamaktadır. Bu *sample* programının ana
-thread'idir. Artık diğer thread'lerin yaratılması *sample* programındaki kodlarla yapılmaktadır.
+yaratılmaktadır. Bu thread'e prosesin ana thread'i (*main thread*) denilmektedir. (Yani bir proses birden fazla
+thread'e sahipken ``fork`` işlemi yapılsa bile yeni yaratılan alt proses tek bir thread ile yaratılmaktadır.)
+O tek thread çalışmaya ``fork`` işleminin yapıldığı thread'in koduyla başlamaktadır. Prosesin diğer thread'leri 
+proses yaratıldıktan sonra programcı tarafından yaratılmaktadır. ``exec`` işlemi yapıldığında yine prosesin tüm 
+thread'leri yok edilir. ``exec`` yapılan program ``exec`` yapan thread'le çalışmaya başlar. Bu thread yenş programıon ana 
+thread'i olur. Örneğin biz ``fork`` ve ``exec`` ile *sample* programını çalıştırdığımızda *sample* programı çalışmasına 
+tek bir thread ile başlamaktadır. Bu *sample* programının ana thread'idir. Artık diğer thread'lerin yaratılması *sample* 
+programındaki kodlarla yapılmaktadır.
