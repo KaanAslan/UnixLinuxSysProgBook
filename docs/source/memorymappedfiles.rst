@@ -33,7 +33,7 @@ ikinci kez dosyadan artık okuma yapılmamaktadır. Bu süreci aşağıdaki şek
    :width: 45%
 
 Halbuki bellek eşlemli dosyalarda tipik olarak bu iki aktarım yerine tek aktarım yapılmaktadır. Biz bir
-dosyayı bellek tabanlı biçimde açtığımızda dosyanın parçaları sayfa önbelleğine alınır ve bize verilen sanal
+dosyayı bellek eşlemli biçimde açtığımızda dosyanın parçaları sayfa önbelleğine alınır ve bize verilen sanal
 adres aslında sayfa önbelleğindeki dosyanın parçalarının bulunduğu fiziksel sayfalara yönlendirilir. Böylece
 biz bellek eşlemli dosyaya gösterici yoluyla eriştiğimizde aslında doğrudan dosyanın sayfa önbelleğindeki
 kısmına erişmiş oluruz. Bellek eşlemli dosyalara yazma yaptığımızda aslında biz yazmayı doğrudan sayfa
@@ -110,8 +110,8 @@ Dosya ``open`` fonksiyonuyla açılır ve bir dosya betimleyicisi elde edilir. �
     if ((fd = open("test.txt", O_RDWR)) == -1)
         exit_sys("open");
 
-İleride de belirtileceğimiz gibi dosyalar bellek tabanlı olarak yaratılamazlar ve dosyalara bellek tabanlı
-biçimde eklemeler yapılamaz. Yani zaten var olan dosyalar bellek tabanlı biçimde kullanılabilmektedir.
+İleride de belirtileceğimiz gibi dosyalar bellek eşlemli olarak yaratılamazlar ve dosyalara bellek eşlemli
+biçimde eklemeler yapılamaz. Yani zaten var olan dosyalar bellek eşlemli biçimde kullanılabilmektedir.
 
 2) Dosyanın Eşlenmesi: mmap
 ---------------------------
@@ -192,7 +192,7 @@ aslında eşleme işlemi yapıldıktan hemen sonra da kapatabiliriz:
 Bellek Eşlemli Dosya Örneği
 ---------------------------
 
-Aşağıdaki örnekte komut satırından alınan dosya bellek tabanlı biçimde açılmış ve dosyanın içindekiler ekrana
+Aşağıdaki örnekte komut satırından alınan dosya bellek eşlemli biçimde açılmış ve dosyanın içindekiler ekrana
 (``stdout`` dosyasına) yazdırılmıştır. Aynı zamanda dosyanın başındaki ilk 6 karakter değiştirilmiştir.
 Programı çalıştırırken dosyanın başındaki ilk 6 karakterin bozulacağına dikkat ediniz.
 
@@ -274,7 +274,7 @@ Bellek Eşlemli Dosyaların Açılması ve Kullanılmasındaki Ayrıntılar
 
 - Bir dosyanın uzunluğu 0 ise biz ``mmap`` fonksiyonunda ``length`` parametresini 0 yapamayız. Fonksiyon
   doğrudan başarısızlıkla sonlanıp ``errno`` değeri ``EINVAL`` olarak set edilmektedir. Yani 0 uzunluklu
-  dosyayı biz bellek tabanlı olarak açamayız.
+  dosyayı biz bellek eşlemli olarak açamayız.
 
 - Anımsanacağı gibi ``mmap`` fonksiyonunun offset parametresinin Linux sistemlerinde sayfa uzunluğunun
   katlarında olması gerekiyordu (POSIX bunu *may require* biçiminde belirtmiştir). Yani Linux'ta biz dosyayı
@@ -282,7 +282,7 @@ Bellek Eşlemli Dosyaların Açılması ve Kullanılmasındaki Ayrıntılar
   edilen adresler sayfa katlarına ilişkindir.
 
 - Biz normal bir dosyayı büyütmek için dosya göstericisini EOF durumuna çekip yazma yapıyorduk. Ya da benzer
-  işlemi ``truncate`` ve ``ftruncate`` fonksiyonlarıyla da dosyayı büyütebiliyorduk. Halbuki bellek tabanlı
+  işlemi ``truncate`` ve ``ftruncate`` fonksiyonlarıyla da dosyayı büyütebiliyorduk. Halbuki bellek eşlemli
   olarak açılmış olan dosyalar bellek üzerinde hiçbir biçimde büyütülememektedir.
 
 - Biz bir dosyayı ``mmap`` fonksiyonu ile dosya uzunluğundan daha fazla uzunlukta eşleyebiliriz. Örneğin
@@ -344,14 +344,14 @@ POSIX standartlarına göre ``read`` ve ``write`` fonksiyonu geri döndüğünde
 ``write`` tarafından yazılmış olanları okumak zorundadır. Yukarıda da belirttiğimiz gibi bellek eşlemli
 dosyalar da zaten aynı önbelleği kullanmaktadır. Bu tasarıma *unified buffer cache* dendiğini belirtmiştik.
 
-Peki biz bir dosyayı bellek tabanlı olarak açıp o bellek alanını güncellediğimizde oradaki güncellemelerin
+Peki biz bir dosyayı bellek eşlemli olarak açıp o bellek alanını güncellediğimizde oradaki güncellemelerin
 başka prosesler tarafından ``read`` işlemi sırasında görüleceği POSIX standartlarında garanti edilmiş midir?
 İşte POSIX standartları *unified buffer cache* tasarımını zorunlu tutmamaktadır. Bu nedenle POSIX genelinde
-bir dosya bellek tabanlı bir biçimde açıldıktan sonra onun üzerinde bellek tabanlı olarak yapılan işlemlerin
+bir dosya bellek eşlemli bir biçimde açıldıktan sonra onun üzerinde bellek eşlemli olarak yapılan işlemlerin
 diğer prosesler tarafından görüleceği garantisi verilmemiştir. Ancak artık modern UNIX türevi sistemlerin
 hemen hepsi *unified buffer cache* tasarımını kullanmaktadır.
 
-Aşağıdaki programda dosya bellek tabanlı olarak açıldıktan sonra dosyaya bellek üzerinde yazma yapılıp akış o
+Aşağıdaki programda dosya bellek eşlemli olarak açıldıktan sonra dosyaya bellek üzerinde yazma yapılıp akış o
 noktada bekletilmiştir:
 
 .. code-block:: c
@@ -590,7 +590,7 @@ dosyasının içerisinde tipik olarak aşağıdaki üç bölüm (section) bulunm
     .bss
 
 ELF formatı *bölümlerden (sections)* oluşmaktadır. ``exec`` fonksiyonları ELF formatını yüklerken read-only
-olmayan her bölümü özel eşleme yaparak bellek tabanlı bir biçimde belleğe yüklemektedir. Dolayısıyla bir
+olmayan her bölümü özel eşleme yaparak bellek eşlemli bir biçimde belleğe yüklemektedir. Dolayısıyla bir
 programı ikinci kez çalıştırdığımızda aslında mümkün olduğunca aynı fiziksel bellek kullanılmakta bir proses
 yazma yaptığında ilgili sayfa *copy-on-write* mekanizması yoluyla birbirinden ayrılmaktadır. Yani özel
 eşlemeyi işletim sistemi çalıştırılabilir program dosyalarını ve dinamik kütüphane dosyalarını yüklerken
