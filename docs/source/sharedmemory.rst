@@ -1014,83 +1014,90 @@ sağlamalısınız.
         exit(EXIT_FAILURE);
     }
 
-Paylaşılan Bellek Alanları Konusunda Tipik Sorular ve Yanıtları
-===============================================================
+POSIX Paylaşılan Bellek Alanları Konusunda Tipik Sorular ve Yanıtları
+---------------------------------------------------------------------
 
 Paylaşılan bellek alanları konusu ile ilgili tipik sorular ve yanıtları şunlardır:
 
-**SORU:** POSIX paylaşılan bellek alanı nesnesi nedir?
+.. admonition:: POSIX paylaşılan bellek alanı nesnesi nedir?
+   :class: note question
 
-**YANIT:** ``shm_open`` fonksiyonu sanki bir dosya yaratıyor gibi paylaşılan bellek alanı nesnesini
-yaratmaktadır. Aslında ortada bir dosya yoktur. Ancak gerçek dosyalar da eşlenebildiği için (ileride ele
-alınacak) tasarım sanki *paylaşılan bellek alanı nesnesi bir dosyaymış, o nesneye bir şeyler yazdığımızda o
-dosyaya bir şeyler yazıyormuşuz* gibi yapılmıştır. Tabii ``shm_open`` sırasında işletim sistemi sanal bellek
-alanı için takas dosyalarında yer de ayırabilmektedir.
+   ``shm_open`` fonksiyonu sanki bir dosya gibi paylaşılan bellek alanı nesnesini yaratmaktadır. Aslında ortada bir
+   dosya yoktur. Ancak gerçek dosyalar da eşlenebildiği için (ileride ele alınacak) tasarım sanki *paylaşılan bellek
+   alanı nesnesi bir dosyaymış, o nesneye bir şeyler yazdığımızda o dosyaya bir şeyler yazıyormuşuz* gibi yapılmıştır.
+   Tabii ``shm_open`` sırasında işletim sistemi sanal bellek alanı için takas dosyalarında yer de ayırabilmektedir.
 
-**SORU:** POSIX paylaşılan bellek alanı ``shm_open`` fonksiyonu ile yaratıldığında gerçekte diskte bir dosya
-yaratılmakta mıdır?
+.. admonition:: POSIX paylaşılan bellek alanı ``shm_open`` fonksiyonu ile yaratıldığında gerçekte diskte bir
+   dosya yaratılmakta mıdır?
+   :class: note question
 
-**YANIT:** Hayır diskte gerçekte bir dosya yaratılmamaktadır. Yalnızca bize sanki paylaşılan bellek alanı
-nesneleri bir dosya gibi gösterilmektedir. İşletim sistemi arka planda paylaşılan bellek alanı nesneleri için
-takas dosyalarında yer de ayırabilmektedir.
+   Hayır, diskte gerçekte bir dosya yaratılmamaktadır. Yalnızca bize sanki paylaşılan bellek alanı nesneleri bir dosya
+   gibi gösterilmektedir. Ancak işletim sistemi arka planda paylaşılan bellek alanı nesneleri için takas dosyalarında
+   yer de ayırabilmektedir.
 
-**SORU:** POSIX paylaşılan bellek alanları arka planda nasıl işlem görmektedir?
+.. admonition:: POSIX paylaşılan bellek alanları arka planda nasıl işlem görmektedir?
+   :class: note question
 
-**YANIT:** Arka plan çalışma klasik Sistem V (XSI) paylaşılan bellek alanlarında olduğu gibidir. Yani yine
-proseslerin sayfa tablolarında değişik sanal sayfa numaraları aynı fiziksel sayfalarla eşleştirilmektedir.
+   Arka plan çalışma klasik Sistem V (XSI) paylaşılan bellek alanlarında olduğu gibidir. Yani yine proseslerin sayfa
+   tablolarında değişik sanal sayfa numaraları aynı fiziksel sayfalarla eşleştirilmektedir.
 
-**SORU:** ``ftruncate`` fonksiyonuna neden gereksinim duyulmaktadır?
+.. admonition:: ``ftruncate`` fonksiyonuna neden gereksinim duyulmaktadır?
+   :class: note question
 
-**YANIT:** Paylaşılan bellek alanı ``shm_open`` ile ilk kez yaratıldığında henüz alanın içi boştur. Ona bir
-uzunluk verilmesi gerekir. ``ftruncate`` fonksiyonu ona bir uzunluk vermek için kullanılmaktadır. Tabii
-``ftruncate`` fonksiyonu nesne yaratıldığı zaman bir kez çağrılmalıdır. Ancak aynı uzunlukla ``ftruncate``
-işleminde nesne üzerinde bir değişiklik olmayacaktır.
+   Paylaşılan bellek alanı ``shm_open`` fonksiyonu ile ilk kez yaratıldığında henüz alanın içi boştur. Ona bir uzunluk
+   verilmesi gerekir. ``ftruncate`` fonksiyonu ona bir uzunluk vermek için kullanılmaktadır. Tabii ``ftruncate``
+   fonksiyonu nesne yaratıldığı zaman bir kez çağrılmalıdır. Ancak mevcut uzunlukla ``ftruncate`` işleminde nesne
+   üzerinde bir değişiklik olmayacaktır.
 
-**SORU:** ``MAP_PRIVATE`` yapılmasının ne anlamı olabilir? Çünkü özel eşlemede nesneye yapılan yazma
-işlemleri nesneye yansıtılmamaktadır.
+.. admonition:: ``MAP_PRIVATE`` yapılmasının ne anlamı olabilir? Çünkü özel eşlemede nesneye yapılan yazma
+   işlemleri nesneye yansıtılmamaktadır.
+   :class: note question
 
-**YANIT:** ``MAP_PRIVATE`` ile özel eşleme yapıldığında nesneye yazma yapıldığı zaman *copy-on-write*
-mekanizması devreye girer ve yazma yapılan sayfa paylaştırılan sayfadan ayrıştırılır. Yani ``MAP_PRIVATE`` ile
-eşleme programcılardan ziyade çekirdek tarafından kullanılmaktadır. Örneğin çalıştırılabilir dosyaların
-yüklenmesi bu biçimde yapılmaktadır.
+   ``MAP_PRIVATE`` ile özel eşleme yapıldığında nesneye yazma yapıldığı zaman *copy-on-write* mekanizması devreye girer
+   ve yazma yapılan sayfa paylaştırılan sayfadan ayrıştırılır. Yani ``MAP_PRIVATE`` ile eşleme programcılardan ziyade
+   çekirdek tarafından kullanılmaktadır.
 
-**SORU:** ``MAP_PRIVATE`` ile özel eşleme yapıldığında başka bir proses paylaşılan bellek alanına yazma
-yaptığında (o proses de paylaşılan bellek alanını ``MAP_SHARED`` ile açmış olsun) bu yazma işlemini
-``MAP_PRIVATE`` yapan taraf görür mü?
+.. admonition:: ``MAP_PRIVATE`` ile özel eşleme yapıldığında başka bir proses paylaşılan bellek alanına yazma
+   yaptığında (o proses de paylaşılan bellek alanını ``MAP_SHARED`` ile açmış olsun) bu yazma işlemini ``MAP_PRIVATE``
+   yapan taraf görür mü?
+   :class: note question
 
-**YANIT:** Bu durum POSIX standartlarında *belirsiz (unspecified)* bırakılmıştır. Linux çekirdeğinde bu yazma
-*MAP_PRIVATE ile özel eşleme yapan tarafta eğer sayfada henüz copy-on-write yapılmadıysa* görülmektedir.
+   Bu durum POSIX standartlarında *belirsiz (unspecified)* bırakılmıştır. Linux çekirdeğinde bu yazma, ``MAP_PRIVATE``
+   ile özel eşleme yapan tarafta eğer sayfada henüz *copy-on-write* yapılmadıysa görülmektedir.
 
-**SORU:** ``mmap`` fonksiyonunun birinci parametresi ve sonuncu parametresi sayfa katlarında olmak zorunda
-mıdır?
+.. admonition:: ``mmap`` fonksiyonunun birinci parametresi ve sonuncu parametresi sayfa katlarında olmak zorunda
+   mıdır?
+   :class: note question
 
-**YANIT:** Eğer fonksiyonun ``flags`` parametresinde ``MAP_FIXED`` belirtilmemişse birinci parametre sayfa
-katlarında olmak zorunda değildir. Ancak ``MAP_FIXED`` belirtilmişse POSIX'in eski versiyonları sayfa
-katlarını zorunlu tutmaktaydı. Ancak güncel versiyonlarda bu zorunluluk gevşetilmiştir ve işletim sisteminin
-isteğine bağlı hale getirilmiştir. Linux çekirdeği ``MAP_FIXED`` durumunda birinci parametredeki adresin sayfa
-katlarında olmasını zorunlu tutmaktadır. Fonksiyonun son parametresindeki offset değeri POSIX standartlarına
-göre eğer ``MAP_FIXED`` belirtilmişse birinci parametrede belirtilen adresin sayfa katlarına bölümünden elde
-edilen kalanla aynı kalanı vermek zorundadır. Ancak POSIX standartları ``MAP_FIXED`` belirtilsin ya da
-belirtilmesin offset değerinin işletim sistemi tarafından sayfa katlarında olmasının zorunlu tutulabileceğini
-(may require) de belirtmiştir. Linux sistemlerinde ``MAP_FIXED`` belirtilse de belirtilmese de offset değeri
-sayfa katlarında olmak zorundadır.
+   Eğer fonksiyonun ``flags`` parametresinde ``MAP_FIXED`` belirtilmemişse birinci parametre sayfa katlarında olmak
+   zorunda değildir. Ancak ``MAP_FIXED`` belirtilmişse POSIX'in eski versiyonları sayfa katlarını zorunlu tutmaktaydı.
+   Ancak güncel versiyonlarda bu zorunluluk gevşetilmiştir ve işletim sisteminin isteğine bağlı hale getirilmiştir.
+   Linux çekirdeği ``MAP_FIXED`` durumunda birinci parametredeki adresin sayfa katlarında olmasını zorunlu tutmaktadır.
+   Fonksiyonun son parametresindeki offset değeri POSIX standartlarına göre eğer ``MAP_FIXED`` belirtilmişse birinci
+   parametrede belirtilen adresin sayfa katlarına bölümünden elde edilen kalanla aynı kalanı vermek zorundadır. Ancak
+   POSIX standartları ``MAP_FIXED`` belirtilsin ya da belirtilmesin offset değerinin işletim sistemi tarafından sayfa
+   katlarında olmasının zorunlu tutulabileceğini (*may require*) de belirtmiştir. Linux sistemlerinde ``MAP_FIXED``
+   belirtilse de belirtilmese de offset değeri sayfa katlarında olmak zorundadır.
 
-**SORU:** Paylaşılan bellek alanları ``shmget`` ya da ``shm_open`` fonksiyonuyla oluşturulduktan sonra neden
-onların attach edilmesi ya da map edilmesi gerekmektedir?
+.. admonition:: Paylaşılan bellek alanları ``shmget`` ya da ``shm_open`` fonksiyonuyla oluşturulduktan sonra
+   neden onların belleğe iliştirilmesi (*attach* edilmesi) ya da eşlenmesi (*map* edilmesi) gerekmektedir?
+   :class: note question
 
-**YANIT:** Klasik Sistem V'teki ``shmget`` ve POSIX'teki ``shm_open`` fonksiyonları nesnenin kendisini
-oluşturur. Bu nesnenin proseste kullanılabilmesi için prosesin adres alanı içerisine attach ya da map
-edilmesi gerekmektedir. Yani nesnenin var olması ayrı bir durumdur onun proses tarafından kullanılır duruma
-getirilmesi ayrı bir durumdur. Kaldı ki aynı nesne aynı prosesin adres alanı içerisinde birden fazla kez de
-attach ya da map edilebilir. Örneğin tipik olarak işletim sistemi ``shm_open`` fonksiyonu ile bir paylaşılan
-bellek alanı oluşturulduğunda o alan için takas dosyası içerisinde bir yer ayırmaktadır. Sonra bu paylaşılan
-bellek alanı, prosesin sanal bellek alanına eşlendiğinde işletim sistemi prosesin sayfa tablosunda ilgili
-girişleri ayırır ve paylaşılan bellek alanı kullanılmaya başlandığında onu RAM'e çeker. Başka bir proses de
-onu kullanmak isterse o prosesin sayfa tablosunda o girişleri aynı fiziksel sayfaya yönlendirir.
+   Klasik Sistem V'teki ``shmget`` ve POSIX'teki ``shm_open`` fonksiyonları nesnenin kendisini oluşturur. Bu nesnenin
+   proseste kullanılabilmesi için prosesin adres alanı içerisine iliştirilmesi ya da eşlenmesi gerekmektedir. Yani
+   nesnenin var olması ayrı bir durumdur, onun proses tarafından kullanılır duruma getirilmesi ayrı bir durumdur. Kaldı
+   ki aynı nesne aynı prosesin adres alanı içerisinde birden fazla kez de iliştirilebilir ya da eşlenebilir. Örneğin
+   tipik olarak işletim sistemi ``shm_open`` fonksiyonu ile bir paylaşılan bellek alanı oluşturulduğunda o alan için
+   takas dosyası içerisinde bir yer ayırmaktadır. Sonra bu paylaşılan bellek alanı prosesin sanal bellek alanına
+   eşlendiğinde işletim sistemi prosesin sayfa tablosunda ilgili girişleri ayırır ve paylaşılan bellek alanı
+   kullanılmaya başlandığında onu RAM'e çeker. Başka bir proses de onu kullanmak isterse o prosesin sayfa tablosunda o
+   girişleri aynı fiziksel sayfaya yönlendirir.
 
-**SORU:** Paylaşılan bellek alanı ``shm_open`` ile açıldıktan sonra bu betimleyiciyi ne zaman kapatmalıyız?
+.. admonition:: Paylaşılan bellek alanı ``shm_open`` ile açıldıktan sonra bu betimleyiciyi ne zaman
+   kapatmalıyız?
+   :class: note question
 
-**YANIT:** Aslında eşleme işlemi yapıldıktan sonra bu betimleyiciyi hemen kapatabiliriz. Ancak bazen bu
-betimleyici ile başka işlemlerin yapılması da gerekebilmektedir. Örneğin ``fstat`` fonksiyonu ile bu
-betimleyiciyi kullanarak paylaşılan bellek alanının büyüklüğünü elde edebiliriz.
-
+   Aslında eşleme işlemi yapıldıktan sonra bu betimleyiciyi hemen kapatabiliriz. Ancak bazen bu betimleyici ile başka
+   işlemlerin yapılması da gerekebilmektedir. Örneğin ``fstat`` fonksiyonu ile bu betimleyiciyi kullanarak paylaşılan
+   bellek alanının büyüklüğünü elde edebiliriz.
+   

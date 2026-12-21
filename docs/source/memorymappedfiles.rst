@@ -9,56 +9,28 @@ ise ilk kez 32 bit Windows sistemlerinde (Windows NT (1993) ve sonra da Windows 
 dosyaları işletim sisteminin çekirdeğine dahil etmiştir.
 
 Bellek eşlemli dosyalar (memory-mapped files) adeta diskte bulunan bir dosyanın prosesin sanal bellek alanına
-çekilmesi anlamına gelmektedir. Biz bir disk dosyasını bellek tabanlı biçimde açıp kullandığımızda dosya sanki
-bellekteymiş gibi bir durum oluşturulur. Biz bellekte göstericilerle dosyanın byte'larına erişiriz. Bellekte
-birtakım değişiklikler yapıldığında bu değişiklikler dosyaya yansıtılmaktadır. Böylece dosya üzerinde işlemler
-yapılırken ``read`` ve ``write`` sistem fonksiyonları yerine doğrudan göstericilerle bellek üzerinde işlem
-yapılmış olur.
-
-Örneğin ``read`` fonksiyonu ile dosyanın bir kısmını okumak isteyelim:
+çekilmesi anlamına gelmektedir. Biz bir disk dosyasını açıp bellek eşlemli biçimde kullandığımızda dosya sanki
+bellekteymiş gibi bir durum oluşturulur. Biz bellekte göstericilerle dosyanın byte'larına erişebiliriz. Belleğe 
+eşlenmiş (*map* edilmiş) dosyanın bellekteki eşlemi üzerinde birtakım değişiklikler yaptığımızda bu değişiklikler 
+dosyaya ynsıtılmaktadır. Böylece bellek eşlemi dosyalar sayesinde dosya işlemlerini  ``read`` ve ``write`` fonksiyonlarını 
+kullanmadan doğrudan göstericiler oluyla yapabilmekteyiz. Örneğin ``read`` fonksiyonu ile dosyanın bir kısmını okumak isteyelim:
 
 .. code-block:: c
 
     result = read(fd, buf, size);
 
 Burada genellikle işletim sistemlerinde arka planda iki işlem yapılmaktadır: Önce dosyanın ilgili bölümü
-işletim sisteminin çekirdeği içerisindeki bir önbellek alanına (bu alana tampon önbelleği ya da sayfa
-önbelleği denilmektedir) çekilir. Sonra bu alandan bizim belirttiğimiz alana aktarım yapılır. Yani yukarıdaki
+işletim sisteminin çekirdeği içerisindeki bir önbellek alanına (bu alana *tampon önbelleği* ya da *sayfa
+önbelleği* denilmektedir) çekilir. Sonra bu alandan bizim belirttiğimiz alana aktarım yapılır. Yani yukarıdaki
 işlemde dosya okuması sırasında okunan bölge eğer önbellekte değilse önce önbelleğe çekilip sonra ``buf``
 adresine kopyalama yapılmaktadır. Linux sistemlerinde dosyaların parçalarının tutulduğu RAM'deki önbelleğe
 *sayfa önbelleği (page cache)* denilmektedir. Sayfa önbelleğinin amacı dosyaların parçalarının fiziksel
 bellekte tutulup gerçek disk erişimlerinin azaltılmasıdır. Dosyanın ilgili kısmı zaten sayfa önbelleğindeyse
 ikinci kez dosyadan artık okuma yapılmamaktadır. Bu süreci aşağıdaki şekille betimleyebiliriz:
 
-.. code-block:: text
-
-    ┌──────────────────────────────────────────────────────┐
-    │ KULLANICI ALANI (user space)                         │
-    │                                                      │
-    │   result = read(fd, buf, size);                      │
-    │                                                      │
-    │              ┌────────────────────┐                  │
-    │              │  buf (size byte)   │                  │
-    │              └─────────▲──────────┘                  │
-    │                        │                             │
-    └────────────────────────┼─────────────────────────────┘
-                             │ (2) Kopyalama: önbellek → buf
-                             │     (copy_to_user)
-    ┌────────────────────────┼─────────────────────────────┐
-    │                        │  ÇEKİRDEK ALANI             │
-    │                        │  (kernel space)             │
-    │              ┌─────────┴──────────┐                  │
-    │              │  Sayfa önbelleği   │                  │
-    │              │   (page cache)     │                  │
-    │              └─────────▲──────────┘                  │
-    │                        │                             │
-    └────────────────────────┼─────────────────────────────┘
-                             │ (1) Okuma: disk → önbellek
-                             │     (yalnızca önbellekte yoksa)
-                     ┌───────┴────────┐
-                     │      DİSK      │
-                     │    (dosya)     │
-                     └────────────────┘
+.. figure:: _static/read-page-cache.png
+   :align: center
+   :width: 45%
 
 Halbuki bellek eşlemli dosyalarda tipik olarak bu iki aktarım yerine tek aktarım yapılmaktadır. Biz bir
 dosyayı bellek tabanlı biçimde açtığımızda dosyanın parçaları sayfa önbelleğine alınır ve bize verilen sanal

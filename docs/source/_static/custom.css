@@ -196,3 +196,10 @@ table.docutils th {
     border-radius: 3px;
     background: linear-gradient(to right, #2c3e50, #4a6484, #cfe2f3);
 }
+
+/* Soru başlığının mavi şeridi kalksın, yazı siyah olsun; yanıt kısmı aynı kalsın */
+.rst-content .admonition.question > .admonition-title {
+    color: #000;
+    background: transparent;
+}
+
