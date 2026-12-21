@@ -2,7 +2,7 @@
 Thread İşlemleri
 ================
 
-Kursumuzun bu bölümünde thread'ler konusu ele alınmaktadır. Biz daha önce zaman paylaşımlı çalışma modeli
+Kştabımızın bu bölümünde thread'ler konusu ele ala alacağız. Biz daha önce zaman paylaşımlı çalışma modeli
 hakkında kavramsal bilgiler vermiştik. Orada thread kavramından bahsetmiştik. Bu bölümde UNIX/Linux
 sistemlerinde thread'ler işlemleri üzerinde duracağız.
 
@@ -12,28 +12,25 @@ dünyasına da thread'ler ilk kez 90'lı yıllarla sokulmuştur. Yani thread'ler
 yapılmış olsa da 90'lı yılların başlarında işletim sistemlerine sokulmuş durumdadır. Bugün pek çok programlama
 dili ve framework kendi içerisinde thread'leri barındıran kütüphanelere sahiptir. Hatta yeni dillerin bazıları
 artık thread'leri anahtar sözcüklerle dilin sentaksına bile dahil etmektedir. Örneğin C++ Programlama Dili'ne
-2011 versiyonuyla (C++11) bir thread kütüphanesi eklenmiştir. Benzer biçimde .NET ve C#'ın ilk sürümlerinde
-(2002) bile framework bir thread kütüphanesine sahipti. Java'da thread'lerle işlem yapan sınıflar da
-bulunuyordu. Microsoft'un MFC Framework'ü gibi, yaygın kullanılan Qt Framework'ü gibi pek çok framework kendi
-içerisinde bir thread kütüphanesi barındırmaktadır. Tabii thread işlemleri bir dilin ya da bir framework'ün
-kontrolü altında olan işlemler değildir. Doğrudan işletim sisteminin kontrolü altında olan işlemlerdir.
-Dolayısıyla programlama dilleri ya da framework'ler işletim sistemlerinin sunduğu taban mekanizmaları
-kullanmaktadır. Tabii bu diller ve framework'ler thread kullanımını *platform bağımsız* hale de
-getirmektedir. Yani örneğin Windows'un ve Linux'un sağladığı thread mekanizması ve taban fonksiyonları farklı
-olmasına karşın C++'ın standart thread kütüphanesi *platform bağımsız* bir kütüphanedir. Başka bir deyişle
-C++'ın standart thread kütüphanesi Windows sistemlerinde *Windows API Fonksiyonları* kullanılarak UNIX/Linux
-sistemlerinde *POSIX fonksiyonları* kullanılarak gerçekleştirilmiştir.
+2011 versiyonuyla (C++11) bir thread kütüphanesi eklenmiştir. Benzer biçimde .NET ilk sürümlerinde (2002) bile 
+framework bir thread kütüphanesine sahipti. Java'da thread'lerle işlem yapan sınıflar da bulunuyordu. Microsoft'un 
+MFC Framework'ü gibi, yaygın kullanılan Qt Framework'ü gibi pek çok framework kendi içerisinde bir thread kütüphanesi 
+barındırmaktadır. Tabii thread işlemleri bir dilin ya da bir framework'ün kontrolü altında olan işlemler değildir. 
+Doğrudan işletim sisteminin kontrolü altında olan işlemlerdir. Dolayısıyla programlama dilleri ya da framework'ler 
+işletim sistemlerinin sunduğu taban mekanizmaları kullanmaktadır. Tabii bu diller ve framework'ler thread kullanımını 
+*platform bağımsız* hale de getirmektedir. Yani örneğin Windows'un ve Linux'un sağladığı thread mekanizması ve taban 
+fonksiyonları farklı olmasına karşın C++'ın standart thread kütüphanesi *platform bağımsız* bir kütüphanedir. 
+Örneğin C++'ın standart thread kütüphanesi Windows sistemlerinde *Windows API Fonksiyonları* kullanılarak 
+UNIX/Linux sistemlerinde *POSIX fonksiyonları* kullanılarak gerçekleştirilmiştir.
 
 C Programlama Dili'ne de 2011 sürümüyle (C11) birlikte *isteğe bağlı (optional)* mini bir thread kütüphanesi
-eklenmiştir. Ancak bu mini thread kütüphanesi Microsoft C derleyicisi tarafından ve gcc derleyicileri
-tarafından desteklenmiyordu. Fakat *glibc* kütüphanesi artık bir süredir bu mini thread kütüphanesini
-desteklemektedir.
+eklenmiştir. Bu mini thread kütüphanesi Microsoft C derleyicisi tarafından ve gcc derleyicileri tarafından desteklenmiyordu. 
+Fakat *glibc* kütüphanesi artık bir süredir bu mini thread kütüphanesini desteklemektedir.
 
-Biz kursumuzda (kursumuz bir sistem programlama kursu olduğu için) UNIX/Linux sistemlerindeki işletim sistemi
-çekirdeği ile ilgili olan aşağı seviyeli thread mekanizması üzerinde duracağız. Yukarıda da belirttiğimiz gibi
-programlama dili ya da framework ne olursa olsun UNIX/Linux sistemlerinde eninde sonunda işlemler burada
-anlatacak olduğumuz thread POSIX fonksiyonlarıyla yapılmaktadır. Linux sistemlerinde bu durumu aşağıdaki
-şekille betimleyebiliriz:
+Biz kitabımızda UNIX/Linux sistemlerindeki işletim sistemi çekirdeği ile ilgili olan aşağı seviyeli thread mekanizması 
+üzerinde duracağız. Yukarıda da belirttiğimiz gibi programlama dili ya da framework ne olursa olsun UNIX/Linux sistemlerinde 
+eninde sonunda işlemler burada anlatacak olduğumuz POSIX thrad fonksiyonlarıyla yapılmaktadır. Linux sistemlerinde bu durumu
+aşağıdaki şekille betimleyebiliriz:
 
 .. code-block:: text
 
@@ -42,7 +39,6 @@ anlatacak olduğumuz thread POSIX fonksiyonlarıyla yapılmaktadır. Linux siste
     │   std::thread    │  │  thrd_create()   │  │  Thread.Start()  │  │  Thread.start()  │  │ thread::spawn()  │
     ├──────────────────┤  ├──────────────────┤  ├──────────────────┤  ├──────────────────┤  ├──────────────────┤
     │    libstdc++     │  │    glibc C11     │  │   CoreCLR PAL    │  │   HotSpot JVM    │  │     Rust std     │
-    │   gthr-posix.h   │  │ __pthread_create │  │  pal/thread.cpp  │  │   os_linux.cpp   │  │ sys::unix Thread │
     └─────────┬────────┘  └─────────┬────────┘  └─────────┬────────┘  └─────────┬────────┘  └─────────┬────────┘
               │                     │                     │                     │                     │
               └─────────────────────┴─────────────────────┼─────────────────────┴─────────────────────┘

@@ -517,8 +517,14 @@ Aşağıda ``msync`` fonksiyonunun kullanımına ilişkin bir örnek verilmişti
         exit(EXIT_FAILURE);
     }
 
+Bellek Eşleme İşlemlerine İlişkin Ayrıntılar
+=====================================================
+
+Biz şimdiye kadar ``mmap`` fonksiyonunu ile bellek eşlemesine ilikin temel özellikleri gördük. Şimdi bu konuda 
+biraz ayrıntıya girmek istiyoruz.
+
 Özel Eşleme ve Copy-on-Write Mekanizması
-========================================
+----------------------------------------
 
 Peki bellek eşlemli dosyanın ``MAP_PRIVATE`` ile özel eşlenmesinin bir amacı olabilir mi? İşte daha
 önceden de belirttiğimiz gibi özel eşleme *copy-on-write* denilen mekanizması için kullanılmaktadır.
@@ -533,11 +539,10 @@ Bellek eşlemli dosyalarda özel eşleme özellikle işletim sistemi tarafından
 (executable)* dosyaların ve *dinamik kütüphanelerin* yüklenmesi sürecinde kullanılmaktadır. Bir ELF
 dosyasının içerisinde tipik olarak aşağıdaki üç bölüm (section) bulunmaktadır:
 
-.. code-block:: text
 
-    .text
-    .data
-    .bss
+|   ``.text``
+|   ``.data``
+|   ``.bss``
 
 Çalıştırılabilir dosyalara ilişkin ELF formatı *bölümlerden (sections)*, blümler de *bölütlerden (segments)* oluşmaktadır. 
 ``exec`` fonksiyonları ELF formatını yüklerken read-only olmayan her bölüt için özel eşleme yaparak bellek eşlemli bir biçimde 
@@ -545,21 +550,20 @@ belleğe yüklemektedir. Dolayısıyla bir programı ikinci kez çalıştırdı�
 kullanılmakta, proseslerden biri yazma yaptığında ilgili sayfa *copy-on-write* mekanizması yoluyla sayfalar birbirinden 
 ayrılmaktadır. Yani özel eşlemeyi işletim sistemi çalıştırılabilir program dosyalarını ve dinamik kütüphane dosyalarını yüklerken
 de kullanmaktadır.
-<BURADA KALDIM>
-Anonim Eşleme (MAP_ANONYMOUS)
-=============================
 
-Şimdi de ``mmap`` fonksiyonunun ``MAP_ANONYMOUS`` bayrağı üzerinde durmak istiyoruz. Bu bayrakla eşleme
+Anonim Eşleme
+-------------
+
+Şimdi de ``mmap`` fonksiyonundaki ``MAP_ANONYMOUS`` bayrağı üzerinde durmak istiyoruz. Bu bayrakla eşleme
 yapıldığında bu duruma Linux sistemlerinde *anonim eşleme (anonymous mapping)* denilmektedir. Anonim
-eşleme, dosya üzerinde (yani bellek eşlemli dosya biçiminde) bir betimleyici kullanarak
-yapılamamaktadır. Dolayısıyla anonim eşleme yapılırken ``mmap`` fonksiyonunun son iki parametresi olan
-``fd`` ve ``offset`` parametreleri dikkate alınmamaktadır. Ancak her ne kadar bu iki parametre dikkate
-alınmıyorsa da POSIX standartları anonim eşleme yapılırken ``fd`` parametresine -1, ``offset``
-parametresine de 0 girilmesini zorunlu tutmaktadır.
+eşleme dosya tabanlı biçimde (yani bir betimleyici kullanılarak) yapılamamaktadır. Dolayısıyla anonim eşleme 
+yapılırken ``mmap`` fonksiyonunun son iki parametresi olan ``fd`` ve ``offset`` parametreleri dikkate alınmamaktadır. 
+Ancak her ne kadar bu iki parametre dikkate alınmıyorsa da POSIX standartları anonim eşleme yapılırken ``fd`` parametresi 
+için ``-1``, ``offset`` parametresi için de ``0`` girilmesini zorunlu tutmaktadır. 
 
 Peki anonim eşleme nedir? Anonim eşlemede *kalıcı yer olarak (backing store)* dosya değil doğrudan
-işletim sisteminin *takas dosyaları* kullanılmaktadır. Böylece aslında anonim eşleme adeta bellek
-tahsisatı anlamına gelmektedir. Zaten glibc kütüphanesindeki ``malloc`` ve ``realloc`` fonksiyonları
+işletim sisteminin *takas alanları* kullanılmaktadır. Böylece aslında anonim eşleme adeta bellek
+tahsisatı anlamına gelmektedir. Zaten *glibc* kütüphanesindeki ``malloc`` ve ``realloc`` fonksiyonları
 (``calloc`` zaten ``malloc`` çağrılarak yazılmıştır) arka planda heap alanını ``brk`` fonksiyonuyla ya da
 anonim eşlemelerle oluşturmaktadır. *glibc* kütüphanesinde ``malloc`` fonksiyonu tipik olarak şöyle
 gerçekleştirilmiştir:
@@ -567,36 +571,36 @@ gerçekleştirilmiştir:
 - Eğer programın ana thread'inde 128K'yı geçmeyen tahsisatlar yapılıyorsa doğrudan ``brk`` fonksiyonuyla
   *program break adresi* kaydırarak heap alanını büyütmektedir.
 
-- Eğer programın diğer thread'lerinde tahsisat yapılıyorsa ya da 128K'dan büyük bir alan tahsis ediliyorsa bu
-  durumda ``malloc`` ``mmap`` fonksiyonuyla tahsisatı yapıp orayı heap organizasyonuna dahil etmektedir.
+- Eğer programın diğer thread'lerinde tahsisat yapılıyorsa ya da herhangi bir thread'te 128K'dan büyük bir alan 
+  tahsis ediliyorsa bu durumda ``malloc`` ``mmap`` fonksiyonuyla tahsisatı yapıp orayı heap organizasyonuna dahil etmektedir.
 
 Peki biz ``malloc`` ile tahsisat yapmak yerine tahsisatı ``mmap`` fonksiyonuyla anonim eşleme ile yapamaz
 mıyız? Tabii yapabiliriz. Ancak anonim eşleme sayfa katlarında tahsisat yapmaktadır. Oysa ``malloc``
 fonksiyonu byte temelinde tahsisat yapar. Bu durumda anonim eşleme yerine ``malloc`` işlemi genel olarak
-daha uygundur. Fakat yine de büyük blokların tahsis edilmesi gibi durumlarda anonim eşleme daha doğrudan
-ve daha hızlı bir tahsisata olanak verebilmektedir. Zaten *glibc* kütüphanesi 128K'ya eşit ya da ondan büyük
-olan ``malloc`` tahsisatlarında doğrudan tahsisatı ``mmap`` fonksiyonuyla yapmaktadır.
+daha uygundur. Fakat yine de büyük blokların tahsis edilmesi gerektiği durumlarda anonim eşleme, tahisatın daha 
+doğrudan ve daha hızlı bir biçimde yapılmasına olanak sağlayabilmektedir. Zaten *glibc* kütüphanesi yukarıda da 
+belirttiğimiz gibi ``128K``'ya eşit ya da ondan büyük olan ``malloc`` tahsisatlarında doğrudan tahsisatı ``mmap`` 
+fonksiyonuyla yapmaktadır. 
 
-Yukarıda da belirttiğimiz gibi ``mmap`` fonksiyonunda ``MAP_ANONYMOUS`` kullanıldığında fonksiyonun ``fd``
-ve ``offset`` parametreleri dikkate alınmamaktadır. Ancak POSIX standartları ``fd`` parametresinin -1,
-``offset`` parametresinin de 0 olarak girilmesini zorunlu tutmaktadır. Bu parametreler bu biçimde girilmezse
-fonksiyon bunları kullanmayacak olsa da başarısızlıkla geri dönebilmektedir.
+``mmap`` fonksiyonunda ``MAP_ANONYMOUS`` bayrağı kullanıldığında fonksiyonun ``fd`` ve ``offset`` parametrelerinin dikkate 
+alınmadığını belirtmiştik.Ancak POSIX standartları ``fd`` parametresinin ``-1``, ``offset`` parametresinin de ``0`` 
+olarak girilmesini zorunlu tutmaktadır. Bu parametreler bu biçimde girilmezse fonksiyon bunları kullanmayacak olsa da 
+başarısızlıkla geri dönebilmektedir.
 
-Görüldüğü gibi ``mmap`` fonksiyonu paylaşılan bellek alanları için ve bellek eşlemli dosya işlemi yapmak için
-kullanılmanın yanı sıra tamamen bellek tahsisatı için de kullanılabilmektedir. ``mmap`` fonksiyonunun bellek
-tahsisatı amacıyla kullanımına *anonim eşleme (anonymous mapping)* denilmektedir.
+Görüldüğü gibi ``mmap`` fonksiyonu paylaşılan bellek alanı ve bellek eşlemli dosya işlemlerinin yanı sıra 
+bellek tahsisatı için de kullanılabilmektedir. ``mmap`` fonksiyonunun bellek tahsisatı amacıyla kullanımına 
+*anonim eşleme (anonymous mapping)* denilmektedir.
 
 ``MAP_ANONYMOUS`` bayrağı tek başına değil ``MAP_PRIVATE`` ya da ``MAP_SHARED`` ile birlikte
 kullanılmaktadır. En normal durum ``MAP_ANONYMOUS`` bayrağı ile ``MAP_PRIVATE`` bayrağının birlikte
 kullanılmasıdır. Peki ``MAP_ANONYMOUS|MAP_PRIVATE`` ile ``MAP_ANONYMOUS|MAP_SHARED`` arasında ne farklılık
 vardır? İşte bu iki eşleme arasında ``fork`` işlemi söz konusu olduğunda farklılık oluşmaktadır.
 ``MAP_ANONYMOUS|MAP_SHARED`` uygulandığında ``fork`` yapıldıktan sonra anonim eşleme alt prosese aynı
-biçimde aktarılmaktadır. Yani bu durumda alt proses ve üst proses tahsis edilmiş alanı da takas alanını da
-ortak kullanacaktır. Biri o alanda değişiklik yaptığında diğeri o değişikliği görecektir. Ancak
-``MAP_ANONYMOUS|MAP_PRIVATE`` ile eşleme yapıldığında proseslerden biri alana bir şey yazdığında artık
-*copy-on-write* mekanizması devreye girecek ve yazılanı diğer proses görmeyecektir. Örneğin ``malloc``
-fonksiyonu da arka planda büyük alanları ``mmap`` ile tahsis ederken ``MAP_ANONYMOUS|MAP_PRIVATE`` ile
-eşleme yapmaktadır.
+biçimde aktarılmaktadır. Yani bu durumda alt proses ve üst proses tahsis edilmiş alanı ortak kullanacaktır. 
+Biri o alanda değişiklik yaptığında diğeri o değişikliği görecektir. Ancak ``MAP_ANONYMOUS|MAP_PRIVATE`` 
+ile eşleme yapıldığında proseslerden biri alana bir şey yazdığında artık *copy-on-write* mekanizması devreye 
+girecek ve yazılanı diğer proses görmeyecektir. Örneğin ``malloc`` fonksiyonu da arka planda büyük alanları 
+``mmap`` ile tahsis ederken ``MAP_ANONYMOUS|MAP_PRIVATE`` ile eşleme yapmaktadır.
 
 Aşağıdaki örnekte ``mmap`` ile anonim eşleme örneği verilmiştir.
 
@@ -636,20 +640,20 @@ Eşlenen Alanların Sıfırlanması
 ------------------------------
 
 POSIX standartlarına göre ``mmap`` fonksiyonunda bir tahsisat yapıldığında dosyaya ilişkin olmayan tüm alanlar
-otomatik olarak sıfırlanmaktadır. Linux sistemlerinde de durum böyledir. Default olarak anonim eşleme
-yapıldığında da tahsis edilen alan sıfırlanmaktadır. Ancak Linux'ta, POSIX'te olmayan ``MAP_UNINITIALIZED``
-isimli bir bayrak da vardır. Eğer bu bayrak kullanılırsa tahsis edilen alanlar sıfırlanmaz. Bazen programcılar
-tahsisatı hızlandırmak için ``MAP_ANONYMOUS|MAP_PRIVATE|MAP_UNINITIALIZED`` biçiminde bayrak kombinasyonu
+otomatik olarak sıfırlanmaktadır. Linux sistemlerinde de durum böyledir. Anonim eşleme yapıldığında da tahsis 
+edilen alan sıfırlanmaktadır. Ancak Linux'ta, POSIX'te olmayan ``MAP_UNINITIALIZED`` isimli bir bayrak da vardır. 
+Eğer bu bayrak kullanılırsa tahsis edilen alanlar sıfırlanmaz. Bazen Linux'ta programcılar tahsisatı hızlandırmak için 
+``MAP_ANONYMOUS|MAP_PRIVATE|MAP_UNINITIALIZED`` biçiminde bayrak kombinasyonu
 kullanabilmektedir.
 
-Daha önceden de çalıştırılabilir dosyaların ``exec`` fonksiyonları tarafından *bölüm bölüm (section
-section)* belleğe ``mmap`` fonksiyonuyla eşlendiğini belirtmiştik. İşte ilk değer verilmemiş global
-değişkenlerin bulunduğu *.bss* alanı da zaten eşleme yapılırken sıfırlanmaktadır.
+Daha önceden de çalıştırılabilir dosyaların bölütlerinin ``exec`` fonksiyonları tarafından belleğe ``mmap`` 
+fonksiyonuyla eşlendiğini belirtmiştik. İşte ilk değer verilmemiş global değişkenlerin bulunduğu *.bss* alanı da 
+bu eşleme sırasında mmap fonksiyonu tarafından sıfırlanmaktadır.
 
 O_DIRECT Bayrağı
-================
+----------------
 
-Bu ``open`` fonksiyonunda Linux'a özgü ``O_DIRECT`` bayrağından da bahsetmek istiyoruz. Bir dosya ``open``
+``open`` fonksiyonundaki Linux'a özgü ``O_DIRECT`` bayrağından da biraz söz etmek istiyoruz. Bir dosya ``open``
 fonksiyonuyla açılırken ``O_DIRECT`` bayrağı kullanılırsa artık o dosyayla ilgili işlemlerde Linux'un sayfa
 önbelleği devre dışı bırakılmaktadır. Yani örneğin böyle bir dosyadan okuma yapıldığında okunanlar hiç sayfa
 önbelleğine alınmadan doğrudan ``read`` fonksiyonunda belirtilen tampona kopyalanmaktadır. Benzer biçimde
@@ -660,27 +664,27 @@ normal uygulamalarda bu bayrağın kullanılması tavsiye edilmemektedir. Ancak 
 geçilmesinin kritik olduğu durumlarda) bu bayraktan faydalanılabilmektedir.
 
 Sayfaların Belleğe Kilitlenmesi
-===============================
+-------------------------------
 
-Sanal bellek kullanan işletim sistemlerinde bellek baskısı altında sayfalar bellekten atılabilmektedir. Bu
-işlem bazı özel uygulamalar için *zaman kaybı* oluşturma eğilimindedir. İşte işletim sistemleri özel durumlar
-için sayfaları bellekte kilitleyen yani bellek baskısı altında onların bellekten atılmasını önleyen lock
-mekanizmaları da bulundurabilmektedir. Bir sayfa belleğe kilitlendiğinde artık o sayfa fiziksel RAM'de yer
-açmak için işletim sistemi tarafından *swap-out* yapılmamaktadır. Bir sayfanın belleğe lock edilmesinin iki
-avantajı vardır:
+Sanal bellek kullanan işletim sistemlerinde bellek baskısı altında sayfalar bellekten atılabilmektedir. 
+Bu süreç gerçek zamanlı bazı özel uygulamalarda istenmeyen bir *gecikme* oluşturabilmektedir . İşte işletim 
+sistemleri bu tür özel durumlar için sayfaları bellekte kilitleyen yani bellek baskısı altında onların bellekten 
+atılmasını önleyen kilit mekanizmaları da bulundurabilmektedir. Bir sayfa belleğe kilitlendiğinde artık o sayfa 
+fiziksel RAM'de yer açmak için işletim sistemi tarafından *swap-out* yapılmamaktadır. Bir sayfanın belleğe 
+kilitlenmesi kritik uygulamalara iki fayda sağlayabilmektedir:
 
-1) Bu sayede *swap-out* yapılmayacağı için göreli bir hız kazancı sağlanır. Özellikle gerçek zamanlı
+| **1.** Bu sayede *swap-out* yapılmayacağı için göreli bir hız kazancı sağlanır. Özellikle gerçek zamanlı
    uygulamalarda bu tür hız kazançları önemli olabilmektedir.
 
-2) Bu sayede takas dosyalarından bilgi çalmaya çalışan programlar engellenmiş olur. Tabii takas dosyalarından
-   bilgi çalmak da özel kandırmacalarla özel durumlarda ancak mümkün olabilmektedir.
+| **2.** Bu sayede takas alanlarından bilgi çalmaya çalışan programlar engellenmiş olur. Tabii takas dosyalarından
+   bilgi çalmak ancak özel kandırmacalarla mümkün olabilmektedir.
 
 Peki bir proses istediği kadar sanal sayfayı belleğe kilitleyebilir mi? Şüphesiz eğer prosesler istedikleri
 kadar sanal sayfayı belleğe kilitleyebilselerdi takas işlemleri konusunda -dolayısıyla sanal bellek kullanımı
 konusunda- bir baskı oluşurdu. Bu nedenle işletim sistemlerinde uygun önceliğe sahip olmayan proseslerin
 belleğe kilitleyebileceği sayfa sayısında bir sınırlama yapılmaktadır. Linux'ta uygun önceliğe sahip olmayan
 proseslerin kilitleyebileceği sayfa sayısı ``RLIMIT_MEMLOCK`` isimli kaynak limitiyle belirlenmiştir. Bu
-kaynak limitinin hem hard hem de soft değeri varsayılan durumda güncel çekirdeklerde 8 MB'dir. Ancak Linux
+kaynak limitinin hem hard hem de soft değeri varsayılan durumda güncel çekirdeklerde ``8 MB``'dir. Ancak Linux
 dağıtımları bu değeri değiştirebilmektedir. O anda çalışmakta olan çekirdeğin uyguladığı gerçek limitler
 *proc* dosya sisteminden aşağıdaki gibi görüntülenebilir:
 
@@ -704,49 +708,53 @@ Burada bir noktaya dikkatinizi çekmek istiyoruz. Her proses bu kadar büyük bi
 yetersizliği oluşabilir. Bu nedenle Linux çekirdeği kilitleme sırasında başka kontroller de yapmaktadır.
 
 mlock ve munlock Fonksiyonları
-------------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Sayfaların belleğe kilitlenmesi için bir ``mlock`` isimli POSIX fonksiyonu kullanılmaktadır. Fonksiyonun
+Sayfaların belleğe kilitlenmesi için ``mlock`` isimli POSIX fonksiyonu kullanılmaktadır. Fonksiyonun
 prototipi şöyledir:
 
 .. code-block:: c
+
+    #include <sys/mman.h>
 
     int mlock(const void *addr, size_t len);
 
 Fonksiyon birinci parametresiyle belirtilen adresten itibaren ikinci parametresiyle belirtilen uzunluktaki
 bellek alanını belleğe kilitlemektedir. Buradaki adres + uzunluk içerisinde kalan tüm sayfalar
 kilitlenmektedir. (Yani adres bir sayfanın başına hizalanmamışsa uzunluk da başka bir sayfanın ortalarına
-kadar gidiyorsa baştaki ve sonraki her iki sayfa lock işlemine dahil edilmektedir.) POSIX standartlarında
+kadar gidiyorsa baştaki ve sonraki her iki sayfa kilit işlemine dahil edilmektedir.) POSIX standartlarında
 birinci parametrede belirtilen adresin ilgili sistem tarafından sayfa katlarında olmasının zorunlu
-tutulabileceği (may require) belirtilmiştir. Uzunluk parametresi herhangi bir değerde olabilir. Linux
-sistemlerinde birinci parametrede belirtilen adresin sayfa katlarında olması zorunluluğu yoktur. Fonksiyon
-başarı durumunda 0 değerine, başarısızlık durumunda -1 değerine geri dönmektedir. ``errno`` uygun biçimde set
-edilmektedir.
+tutulabileceği (*may require*) belirtilmiştir. Linux sistemlerinde birinci parametrede belirtilen adresin sayfa 
+katlarında olması zorunluluğu yoktur. Fonksiyonun yzunluk parametresi ise herhangi bir değerde olabilir. ``mlock``
+fonksiyonu başarı durumunda ``0`` değerine, başarısızlık durumunda ``-1`` değerine geri dönmektedir. ``errno`` 
+değişkeni uygun biçimde set edilmektedir.
 
-``mlock`` fonksiyonu ile kilitlenmeye çalışılan sayfalar o anda RAM'de değilse ``mlock`` önce onları RAM'e
-alıp kilitlemektedir. Yani fonksiyon başarılı bir biçimde geri döndüğünde kesinlikle sayfalar o anda RAM'de
-bulunmaktadır.
+``mlock`` fonksiyonu ile kilitlenmeye çalışılan sayfalar o anda fiziksel bellekte değilse ``mlock`` fonksiyonu önce 
+onları fiziksel belleğe alıp sonra kilitlemektedir. Yani fonksiyon başarılı bir biçimde geri döndüğünde kesinlikle sayfalar 
+o anda fiziksel bellekte bulunmaktadır.
 
 ``mlock`` ile belleğe kilitlenen sayfaların kilidini açmak için ``munlock`` POSIX fonksiyonu bulundurulmuştur.
 Fonksiyonun prototipi şöyledir:
 
 .. code-block:: c
 
+    #include <sys/mman.h>
+
     int munlock(const void *addr, size_t len);
 
-Fonksiyonun birinci parametresi unlock edilecek sayfalara ilişkin adresi, ikinci parametresi de uzunluğu
-belirtmektedir. Yine bu adres + uzunluk değerini içeren tüm sayfalar unlock edilmektedir. Fonksiyon başarı
-durumunda 0 değerine, başarısızlık durumunda -1 değerine geri döner ve ``errno`` uygun biçimde set edilir.
-Tabii en kötü olasılıkla proses sonlandığında ya da ``exec`` işlemi uygulandığında sayfalar zaten unlock
-edilip boşaltılmaktadır. POSIX standartlarında işletim sisteminin ``munlock`` fonksiyonunun birinci
-parametresinin sayfa katlarında olmasını zorunlu tutabileceği (may require) belirtilmiştir. Linux
+Fonksiyonun birinci parametresi kilidi açılacak sayfalara ilişkin adresi, ikinci parametresi de uzunluğu
+belirtmektedir. Yine bu adres + uzunluk değerini içeren tüm sayfaların kilidir açılmaktadır. Fonksiyon başarı
+durumunda ``0`` değerine, başarısızlık durumunda ``-1`` değerine geri döner ve ``errno`` uygun biçimde set edilir.
+Tabii en kötü olasılıkla proses sonlandığında ya da ``exec`` işlemi uygulandığında sayfalar zaten kilidi açılıp
+boşaltılmaktadır. POSIX standartlarında işletim sisteminin ``munlock`` fonksiyonunun birinci
+parametresinin sayfa katlarında olmasını zorunlu tutabileceği (*may require*) belirtilmiştir. Linux
 sistemlerinde bu adres parametresinin sayfa katlarında olması zorunlu değildir.
 
-``mlock`` ve ``munlock`` fonksiyonlarında bir sayaç mekanizması yoktur. Yani bir alan birden fazla kez lock
-yapılsa bile tek bir unlock işlemi ile unlock yapılabilmektedir.
+``mlock`` ve ``munlock`` fonksiyonlarında bir sayaç mekanizması yoktur. Yani bir alan birden fazla kez ``mlock`` 
+yapılsa bile tek bir ``munlock`` işlemi ile alanın kilidi açılabilir. 
 
-Aşağıdaki örnekte ``mlock`` fonksiyonu ile bir global dizinin bulunduğu sanal sayfa kilitlenmiştir. Tabii bu
-örnekte aslında dizi 4096 byte olmasına karşın iki sayfa da kilitlenmiş olabilir.
+Aşağıdaki örnekte ``mlock`` fonksiyonu ile bir global dizinin bulunduğu sanal sayfa kilitlenmiştir. Bu
+örnekte aslında dizi ``4096`` byte olmasına karşın iki sayfa da kilitlenmiş olabilir.
 
 .. code-block:: c
 
@@ -778,20 +786,22 @@ Aşağıdaki örnekte ``mlock`` fonksiyonu ile bir global dizinin bulunduğu san
     }
 
 mlockall ve munlockall Fonksiyonları
-------------------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Bir prosesin bütün sayfalarını lock etmek için ``mlockall`` POSIX fonksiyonu kullanılabilmektedir:
+Bir prosesin bütün sayfalarını kilitlemek etmek için ``mlockall`` POSIX fonksiyonu kullanılabilmektedir:
 
 .. code-block:: c
+
+    #include <sys/mman.h>
 
     int mlockall(int flags);
 
 Buradaki ``flags`` parametresi aşağıdaki sembolik sabitlerin bit OR işlemine sokulmasıyla oluşturulur:
 
-``MCL_CURRENT``: Şu anda RAM'de olan tüm sayfaların kilitleneceği anlamına gelir.
+``MCL_CURRENT``: Şu anda fiziksel bellekte olan tüm sayfaların kilitleneceği anlamına gelir.
 
-``MCL_FUTURE``: Bundan sonra RAM'e alınacak tüm sayfaların kilitleneceği anlamına gelir. Fonksiyon başarı
-durumunda 0 değerine, başarısızlık durumunda -1 değerine geri dönmektedir.
+``MCL_FUTURE``: Bundan sonra fiziksel belleğe alınacak tüm sayfaların kilitleneceği anlamına gelir. Fonksiyon başarı
+durumunda ``0`` değerine, başarısızlık durumunda ``-1`` değerine geri dönmektedir.
 
 ``munlockall`` POSIX fonksiyonu ise ters işlemi yapmaktadır:
 
@@ -829,13 +839,13 @@ mevcut çekirdeklerde oldukça yükseltilmiştir.
     }
 
 MAP_LOCKED Bayrağı
-------------------
+~~~~~~~~~~~~~~~~~~
 
 Sayfa kilitleme işlemi Linux sistemlerinde ``mmap`` fonksiyonu ile eşleme işlemi sırasında eşlenecek
-alan için de ``MAP_LOCKED`` bayrağı kullanılarak da (bu bayrak POSIX standartlarında yoktur) yapılabilmektedir.
+alan için ``MAP_LOCKED`` bayrağı kullanılarak da (bu bayrak POSIX standartlarında yoktur) yapılabilmektedir.
 Yani biz bu sayede eşleme yaptığımız alanları aynı zamanda belleğe de kilitleyebiliriz. Tabii burada da
 prosesin ``RLIMIT_MEMLOCK`` kaynak limiti bir kısıt oluşturmaktadır. Ancak Linux sistemlerinde ``mmap``
-fonksiyonundaki ``MAP_LOCKED`` bayrağı tüm eşlenen sayfaları o anda RAM'e çekemeyebilmektedir. Bu durumda
+fonksiyonundaki ``MAP_LOCKED`` bayrağı tüm eşlenen sayfaları o anda fiziksel belleğe çekemeyebilmektedir. Bu durumda
 fonksiyon başarısız olmaz. Yani başka bir deyişle bu davranış ``mlock`` kadar kesin bir etki
 oluşturmamaktadır. Aynı davranış aslında Linux'a özgü biçimde klasik Sistem V paylaşılan bellek alanlarında
 da ``shmctl`` fonksiyonunda bazı küçük farklılıklarla sağlanabilmektedir.
