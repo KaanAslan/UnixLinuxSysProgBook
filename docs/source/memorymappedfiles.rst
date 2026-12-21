@@ -545,7 +545,7 @@ belleğe yüklemektedir. Dolayısıyla bir programı ikinci kez çalıştırdı�
 kullanılmakta, proseslerden biri yazma yaptığında ilgili sayfa *copy-on-write* mekanizması yoluyla sayfalar birbirinden 
 ayrılmaktadır. Yani özel eşlemeyi işletim sistemi çalıştırılabilir program dosyalarını ve dinamik kütüphane dosyalarını yüklerken
 de kullanmaktadır.
-
+<BURADA KALDIM>
 Anonim Eşleme (MAP_ANONYMOUS)
 =============================
 

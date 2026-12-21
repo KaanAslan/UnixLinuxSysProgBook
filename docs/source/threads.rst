@@ -1,6 +1,6 @@
-==========
-Thread'ler
-==========
+================
+Thread İşlemleri
+================
 
 Kursumuzun bu bölümünde thread'ler konusu ele alınmaktadır. Biz daha önce zaman paylaşımlı çalışma modeli
 hakkında kavramsal bilgiler vermiştik. Orada thread kavramından bahsetmiştik. Bu bölümde UNIX/Linux
