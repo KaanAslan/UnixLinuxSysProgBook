@@ -49,28 +49,9 @@ alt sistem bir thread'i çalıştırıp belli bir quantum süresi dolduğunda on
 CPU'ya atamaktadır. Ara verilen thread ile akışın CPU'ya verildiği thread aynı prosesin thread'leri
 olabileceği gibi farklı proseslerin thread'leri de olabilmektedir.
 
-.. code-block:: text
-
-                       Process'ler   Çizelgelenen Thread'ler
-                        ┌────┐        ┌────┐
-                  ┌────►│ P1 ├───────►│ T1 │
-                  │     └────┘        └────┘
-                  │                   ┌────┐
-    ┌─────┐       │     ┌────┐   ┌───►│ T1 │
-    │ CPU ├───────┼────►│ P2 ├───┤    └────┘
-    └─────┘       │     └────┘   │    ┌────┐
-                  │              └───►│ T2 │
-                  │                   └────┘
-                  │                   ┌────┐
-                  │              ┌───►│ T1 │
-                  │     ┌────┐   │    └────┘
-                  ├────►│ P3 ├───┤    ┌────┐
-                  │     └────┘   ├───►│ T2 │
-                  │              │    └────┘
-                  │              │    ┌────┐
-                  │              ├───►│ T3 │
-                  │              │    └────┘
-                  ⋮        ⋮      ⋮      ⋮
+.. figure:: _static/cpu-process-thread.png
+   :align: center
+   :width: 50%
 
 Prosesler çalışmasına tek bir thread'le başlamaktadır. Yani ``fork`` işlemi ile aslında tek bir thread
 yaratılmaktadır. Bu thread'e prosesin ana thread'i (*main thread*) denilmektedir. (Yani bir proses birden fazla
