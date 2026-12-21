@@ -254,7 +254,7 @@ Bellek Eşlemli Dosya İşlemlerine İlişkin Ayrıntılar
 
   .. figure:: _static/file-page-layout.png
      :align: center
-     :width: 45%
+     :width: 47%
 
   Görüldüğü gibi dosyanın son kısmındaki sayfada ``2288`` byte kullanılmayan bir alan bulunmaktadır. İşte bu
   alana erişimde bir sakınca yoktur. Ancak bu alana yapılan yazmalar dosyaya yansıtılmayacaktır. Biz
@@ -323,8 +323,9 @@ görüntüleyiniz:
 ``head`` komutu dosyayı ``open`` fonksiyonuyla açıp ``read`` ile okuma yapıp içeriğini göstermektedir. Burada
 yazma işleminin bellekte yapılır yapılmaz başka programlar tarafından hemen görüldüğü anlaşılacaktır.
 
+``mmap-file.c``
+
 .. code-block:: c
-    :caption: mmap-file.c
 
     #include <stdio.h>
     #include <stdlib.h>
@@ -378,7 +379,7 @@ yazma işleminin bellekte yapılır yapılmaz başka programlar tarafından heme
     }
 
 msync Fonksiyonu
-================
+----------------
 
 Yukarıda da belirttiğimiz gibi her ne kadar Linux gibi *unified buffer cache* tasarımını kullanan işletim
 sistemlerinde bellek eşlemli dosyalar üzerinde yapılan işlemler sistem genelinde ``read``/``write``
@@ -395,18 +396,18 @@ prototipi şöyledir:
 
 Fonksiyonun birinci parametresi bellek eşlemli dosyaya ilişkin bellek alanının adresini, ikinci parametresi
 alanın uzunluğunu belirtmektedir. POSIX standartlarına göre birinci parametrede belirtilen adresin *sayfa
-katlarında olması zorunlu değildir, ancak işletim sistemi bunu zorunlu yapabilir (may require)*. Linux
+katlarında olması zorunlu değildir, ancak işletim sistemi bunu zorunlu tutabilir (may require)*. Linux
 sistemlerinde bu adresin sayfa katlarında olması zorunlu tutulmuştur. POSIX standartlarına göre ikinci
 parametrede belirtilen uzunluğu kapsayan tüm sayfalar işleme sokulmaktadır. (Örneğin birinci parametrede
-belirtilen adres sayfa katlarında olsun. Biz ikinci parametre için 7000 girersek sayfa uzunluğu 4K ise sanki
-8192 girmişiz gibi etki oluşacaktır.) Fonksiyonun son parametresi flush işleminin yönünü belirtmektedir. Bu
+belirtilen adres sayfa katlarında olsun. Biz ikinci parametre için ``7000`` girersek sayfa uzunluğu ``4K`` ise sanki
+``8192`` girmişiz gibi etki oluşacaktır.) Fonksiyonun son parametresi flush işleminin yönünü belirtmektedir. Bu
 parametre aşağıdaki bayraklardan yalnızca birini alabilir:
 
 ``MS_SYNC``: Burada yön bellekten diske doğrudur. Yani biz bellek eşlemli dosyanın bellek alanında değişiklik
 yaptığımızda bunun diskteki dosyaya yansıtılabilmesini garanti etmek için ``MS_SYNC`` bayrağını
-kullanabiliriz. Bu bayrak aynı zamanda ``msync`` fonksiyonu geri döndüğünde flush işleminin bittiğinin garanti
-edilmesini sağlamaktadır. Yani bu bayrağı kullandığımızda ``msync`` fonksiyonu flush işlemi bitince geri
-dönmektedir.
+kullanabiliriz. Bu bayrak aynı zamanda ``msync`` fonksiyonu geri döndüğünde flush işleminin bitmiş olduğunu garanti
+etmektedir. (Yani bu bayrağı kullandığımızda ``msync`` fonksiyonu flush işlemi bitince geri
+dönmektedir.)
 
 ``MS_ASYNC``: ``MS_SYNC`` bayrağı gibidir. Ancak bu bayrakta flush işlemi başlatılıp ``msync`` fonksiyonu
 hemen geri döner. Yani bu bayrakta ``msync`` geri döndüğünde flush işlemi başlatılmıştır ancak bitmiş olmak
@@ -419,7 +420,7 @@ tutarlılık işlevini yerine getirmektedir.
 ``munmap`` işlemi ile bellek eşlemli dosyanın bellek alanı unmap edilirken zaten ``msync`` işlemi
 yapılmamaktadır.
 
-Fonksiyon başarı durumunda 0 değerine, başarısızlık durumunda -1 değerine geri dönmektedir.
+Fonksiyon başarı durumunda ``0`` değerine, başarısızlık durumunda ``-1`` değerine geri dönmektedir.
 
 Bu durumda biz POSIX standartlarına uygunluk bakımından örneğin bir bellek eşlemli dosyanın bellek alanına bir
 şeyler yazdığımızda o alanın flush edilmesi için ``MS_SYNC`` ya da ``MS_ASYNC`` bayraklarıyla ``msync``
@@ -435,7 +436,7 @@ Bu durumda biz POSIX standartlarına uygunluk bakımından örneğin bir bellek 
     if (msync(maddr, 6, MS_SYNC) == -1)        /* bellekteki değişiklikler diske flush ediliyor */
         exit_sys("msync");
 
-Burada ``msync`` fonksiyonuna biz uzunluk olarak 6 değerini geçtik. Tabii sistem aslında bir sayfayı flush
+Burada ``msync`` fonksiyonuna biz uzunluk olarak ``6`` değerini geçtik. Tabii sistem aslında bir sayfayı flush
 etmektedir.
 
 Yine POSIX standartlarına uygunluk bakımından dışarıdan bir prosesin bellek eşlemli dosyada değişiklik yapması
@@ -455,7 +456,7 @@ durumunda onun bellek eşlemli dosyanın bellek alanına yansıtılabilmesi içi
 ``msync`` fonksiyonunda yalnızca tek bir bayrak kullanılabilmektedir. Bu nedenle iki işlemi
 ``MS_SYNC|MS_INVALIDATE`` biçiminde birlikte yapmaya çalışmayınız.
 
-Linux gibi *unified buffer cache* tasarımına sahip olan sistemlerde ``msync`` kullanılmasına hiç gerek yok
+Peki Linux gibi *unified buffer cache* tasarımına sahip olan sistemlerde ``msync`` kullanılmasına gerçekten gerek yok
 mudur? Biz bellek eşlemli dosyalardaki bellek alanının işletim sisteminin sayfa önbelleği üzerinde
 oluşturulduğunu ve bu sayfa önbelleğinin işletim sistemi tarafından belli periyotlarla flush edildiğini
 belirtmiştik. İşte Linux gibi *unified buffer cache* tasarımına sahip olan sistemlerde programcı işletim
@@ -516,17 +517,17 @@ Aşağıda ``msync`` fonksiyonunun kullanımına ilişkin bir örnek verilmişti
         exit(EXIT_FAILURE);
     }
 
-Özel Eşleme (MAP_PRIVATE) ve Copy-on-Write
-==========================================
+Özel Eşleme ve Copy-on-Write Mekanizması
+========================================
 
 Peki bellek eşlemli dosyanın ``MAP_PRIVATE`` ile özel eşlenmesinin bir amacı olabilir mi? İşte daha
 önceden de belirttiğimiz gibi özel eşleme *copy-on-write* denilen mekanizması için kullanılmaktadır.
 Örneğin iki proses aynı dosyayı ``MAP_PRIVATE`` ile özel eşlerse işletim sistemi bu iki prosesin dosyasını
-fiziksel bellekte aynı sayfa önbelleğini (page cache) belirtecek biçimde ayarlar, ancak proseslerden biri
+fiziksel bellekte aynı sayfa önbelleğine (*page cache*) referans edecek biçimde ayarlar, ancak proseslerden biri
 dosyaya yazma yaptığında bu yazma dosyaya değil, önbelleğin o anda çıkartılan başka bir kopyasına
-yapılmaktadır. Yani *copy-on-write* şu anlama gelmektedir: *Okuma yapıldığı sürece aynı tamponu paylaş, yazma
+yapılmaktadır. Yani *copy-on-write* şu anlama gelmektedir: *Okuma yapıldığı sürece aynı fiziksel sayfayı paylaş, yazma
 yapıldığında o sayfayı ayır*. *Copy-on-write* yapıldığında işletim sistemi sanal bellekte yer açmak için
-kopyası çıkartılmış sayfayı artık takas dosyalarına (swap files) yazmaktadır.
+kopyası çıkartılmış sayfayı artık takas alanlarına (*swap area*) yazmaktadır.
 
 Bellek eşlemli dosyalarda özel eşleme özellikle işletim sistemi tarafından *çalıştırılabilir
 (executable)* dosyaların ve *dinamik kütüphanelerin* yüklenmesi sürecinde kullanılmaktadır. Bir ELF
@@ -538,11 +539,11 @@ dosyasının içerisinde tipik olarak aşağıdaki üç bölüm (section) bulunm
     .data
     .bss
 
-ELF formatı *bölümlerden (sections)* oluşmaktadır. ``exec`` fonksiyonları ELF formatını yüklerken read-only
-olmayan her bölümü özel eşleme yaparak bellek eşlemli bir biçimde belleğe yüklemektedir. Dolayısıyla bir
-programı ikinci kez çalıştırdığımızda aslında mümkün olduğunca aynı fiziksel bellek kullanılmakta bir proses
-yazma yaptığında ilgili sayfa *copy-on-write* mekanizması yoluyla birbirinden ayrılmaktadır. Yani özel
-eşlemeyi işletim sistemi çalıştırılabilir program dosyalarını ve dinamik kütüphane dosyalarını yüklerken
+Çalıştırılabilir dosyalara ilişkin ELF formatı *bölümlerden (sections)*, blümler de *bölütlerden (segments)* oluşmaktadır. 
+``exec`` fonksiyonları ELF formatını yüklerken read-only olmayan her bölüt için özel eşleme yaparak bellek eşlemli bir biçimde 
+belleğe yüklemektedir. Dolayısıyla bir programı ikinci kez çalıştırdığımızda aslında mümkün olduğunca aynı fiziksel bellek 
+kullanılmakta, proseslerden biri yazma yaptığında ilgili sayfa *copy-on-write* mekanizması yoluyla sayfalar birbirinden 
+ayrılmaktadır. Yani özel eşlemeyi işletim sistemi çalıştırılabilir program dosyalarını ve dinamik kütüphane dosyalarını yüklerken
 de kullanmaktadır.
 
 Anonim Eşleme (MAP_ANONYMOUS)
