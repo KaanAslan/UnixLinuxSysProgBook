@@ -45,43 +45,16 @@ yazılanları bellekte hemen görürüz. Ancak POSIX standartlarında bellek eş
 sistemlerdeki tasarım bu biçimdedir. Bu tasarıma *birleştirilmiş tampon önbelleği (unified buffer cache)*
 tasarımı da denilmektedir. Bu tasarımı aşağıdaki şekille betimleyebiliriz:
 
-.. code-block:: text
-
-            PROSES A (mmap)                       PROSES B (read/write)
-    ┌──────────────────────────────┐        ┌──────────────────────────────┐
-    │ p = mmap(NULL, len, PROT_... │        │ read(fd, buf, n);            │
-    │          MAP_SHARED, fd, 0); │        │ write(fd, buf, n);           │
-    │ p[0] = 'X';                  │        │                              │
-    │                              │        │      ┌──────────────┐        │
-    │  Sanal sayfalar              │        │      │     buf      │        │
-    │  ┌──────────┐ ┌──────────┐   │        │      └──────┬───────┘        │
-    │  │ p + 0    │ │ p + 4096 │   │        │             │                │
-    │  └────┬─────┘ └────┬─────┘   │        │             │                │
-    └───────┼────────────┼─────────┘        └─────────────┼────────────────┘
-            │            │  Sayfa tablosu                 │ read : copy_to_user
-            │            │  eşlemesi                      │ write: copy_from_user
-            │            │  (kopyalama yok)               │ (kopyalama var)
-    ┌───────┼────────────┼────────────────────────────────┼────────────────┐
-    │       │            │      ÇEKİRDEK ALANI            │                │
-    │  ┌────▼─────┐ ┌────▼─────┐                          │                │
-    │  │ Fiziksel │ │ Fiziksel │                          │                │
-    │  │ sayfa 0  │ │ sayfa 1  │◄─────────────────────────┘                │
-    │  └────┬─────┘ └────┬─────┘                                           │
-    │       │            │      SAYFA ÖNBELLEĞİ (page cache)               │
-    │       │            │      Her iki proses aynı fiziksel               │
-    │       │            │      sayfaları görür.                           │
-    └───────┼────────────┼─────────────────────────────────────────────────┘
-            │            │  readahead / writeback
-         ┌──▼────────────▼──┐
-         │   DİSK (dosya)   │
-         └──────────────────┘
+.. figure:: _static/mmap-vs-read.png
+   :align: center
+   :width: 60%
 
 Bu şekildeki *PROSES A* bellek eşlemli dosya oluşturup buradan bir sanal adres elde etmiştir. Bu sanal adres
 aslında sayfa tablosunda fiziksel bellekteki sayfa önbelleğinde bulunan dosyanın ilgili kısmına
 yönlendirilmiştir. Yani *PROSES A* bu sanal adresi kullandığında aslında dosyanın sayfa önbelleğindeki
 kısmına erişmiş olmaktadır. Şekilde *PROSES B* dosyaya yazma yapmıştır. ``write`` fonksiyonundaki ``buf``
-içerisindeki byte'lar aynı sayfa önbelleğine aktarılmaktadır. Böylece ``write`` yapılan bilgiyi *PROSES A*
-hemen bellekte görecektir.
+içerisindeki byte'lar aynı sayfa önbelleğine aktarılmaktadır. Böylece ``write`` fonksiyonu ile yazılan bilgiyi 
+*PROSES A* hemen bellekte görecektir.
 
 Bu noktada kişilerin akıllarına şu soru gelmektedir? Biz bir dosyayı ``open`` ile açsak dosyanın tamamını
 ``read`` ile belleğe okusak sonra işlemleri bellek üzerinde yapsak, sonra da ``write`` fonksiyonu ile tek
@@ -90,22 +63,19 @@ hamlede yine onları diske yazsak bu yöntemin bellek eşlemli dosyalardan bir f
 çalışma biçiminden oldukça farklıdır. Birincisi, dosyanın tamamının belleğe okunması yine iki tamponun
 devreye girmesine yol açmaktadır. İkincisi ise bellek eşlemli dosyalar yukarıda belirttiğimiz gibi doğrudan
 sayfa önbelleği ile ilişkilendirilmektedir. Böylece her proses aslında dosyanın ilgili kısmına herhangi bir
-biçimde eriştiğinde aynı önbelleği kullanır.
+biçimde eriştiğinde aynı önbelleği kullanmaktadır.
 
-Bellek Eşlemli Dosya İşlemlerinin Adımları
-==========================================
+Bellek Eşlemli Dosya İşlemleri
+==============================
 
 Bellekte eşlemli dosya işlemleri tipik olarak aşağıdaki adımlardan geçilerek gerçekleştirilmektedir:
 
-1) Dosyanın Açılması: open
---------------------------
-
-Dosya ``open`` fonksiyonuyla açılır ve bir dosya betimleyicisi elde edilir. Örneğin:
+| **1.** Dosya ``open`` fonksiyonuyla açılır ve bir dosya betimleyicisi elde edilir. Örneğin:
 
 .. code-block:: c
 
     int fd;
-    ...
+    /* ... */
 
     if ((fd = open("test.txt", O_RDWR)) == -1)
         exit_sys("open");
@@ -113,29 +83,29 @@ Dosya ``open`` fonksiyonuyla açılır ve bir dosya betimleyicisi elde edilir. �
 İleride de belirtileceğimiz gibi dosyalar bellek eşlemli olarak yaratılamazlar ve dosyalara bellek eşlemli
 biçimde eklemeler yapılamaz. Yani zaten var olan dosyalar bellek eşlemli biçimde kullanılabilmektedir.
 
-2) Dosyanın Eşlenmesi: mmap
----------------------------
-
-Açılmış olan dosya ``mmap`` fonksiyonu ile prosesin sanal bellek alanına eşlenir. Yani işlemler adeta
-önceki konuda gördüğümüz POSIX paylaşılan bellek alanlarına benzer bir biçimde yürütülmektedir. (Burada
-``shm_open`` yerine ``open`` fonksiyonunun kullanıldığını varsayabilirsiniz.) eşleme işleminde genellikle
-``MAP_SHARED`` bayrağı kullanılır. Eğer ``MAP_PRIVATE`` ile özel eşleme yapılırsa eşleme yapılan alana
-yazma yapıldığında yazma dosyaya yansıtılmaz, *copy-on-write* mekanizması devreye girer. İşletim sistemi de
-çalıştırılabilir dosyaları ve dinamik kütüphane dosyalarını ``MAP_PRIVATE`` ile özel eşleme yoluyla
-belleğe yüklemektedir.
+| **2.** Açılmış olan dosya ``mmap`` fonksiyonuyla prosesin sanal bellek alanına eşlenir. Yani işlemler adeta
+  önceki konuda gördüğümüz POSIX paylaşılan bellek alanlarına benzer bir biçimde yürütülmektedir. (Burada
+  ``shm_open`` yerine ``open`` fonksiyonunun kullanıldığını varsayabilirsiniz.) Eşleme işleminde genellikle
+  ``MAP_SHARED`` bayrağı kullanılır. Eğer ``MAP_PRIVATE`` ile özel eşleme yapılırsa eşleme yapılan alana
+  yazma yapıldığında yazma dosyaya yansıtılmaz, *copy-on-write* mekanizması devreye girer. İşletim sistemi de
+  çalıştırılabilir dosyaların ve dinamik kütüphane dosyalarınının bölütlerini (segments) ``MAP_PRIVATE`` ile 
+  özel eşleme yoluyla belleğe yüklemektedir.
 
 ``mmap`` fonksiyonunun son iki parametresinin dosya betimleyicisi ve dosyada bir offset belirttiğini
 anımsayınız. İşte bellek eşlemli dosyalarda dosya betimleyicisi olarak açmış olduğumuz dosyanın
-betimleyicisini veririz. (Paylaşılan bellek alanlarında dosya betimleyicisi olarak ``shm_open``
-fonksiyonundan elde edilen betimleyicinin verildiğini anımsayınız.) Offset olarak da dosyanın neresini
-eşleyeceksek oranın başlangıç offset'ini veririz. (Eşleme sırasında dosya göstericisinin konumunun
-bir önemi yoktur. Eşlemede offset zaten ayrıca belirtilmektedir.) Örneğin:
+betimleyicisini, offset olarak da dosyanın neresini eşleyeceksek oranın başlangıç offset'ini veririz. 
+(Eşleme sırasında dosya göstericisinin konumunun bir önemi yoktur. Eşlemede offset zaten ayrıca belirtilmektedir.) 
+Örneğin:
 
 .. code-block:: c
 
+    int fd;
     char *maddr;
     struct stat finfo;
     /* ... */
+
+    if ((fd = open("test.txt", O_RDWR)) == -1)
+        exit_sys("open");
 
     if (fstat(fd, &finfo) == -1)
         exit_sys("fstat");
@@ -158,7 +128,7 @@ yerine gösterici işlemleri ile bellekteki dosyayı kullanabiliriz. Örneğin:
 
     memcpy(maddr, "ankara", 6);
 
-Burada biz *ankara* yazısını adeta dosyanın başına yazmış oluruz.
+Burada biz *ankara* yazısını dosyanın başına yazmış olmaktayız.
 
 Eşleme işleminden sonra artık dosya betimleyicisi ``close`` fonksiyonuyla kapatılabilir. Yani kapatım için
 unmap işleminin beklenmesine gerek yoktur.
@@ -167,30 +137,21 @@ unmap işleminin beklenmesine gerek yoktur.
 
     close(fd);
 
-3) Eşlemenin Kaldırılması: munmap
----------------------------------
-
-Tıpkı POSIX paylaşılan bellek alanlarında olduğu gibi işimiz bittikten sonra yapılan eşleme işlemini
-``munmap`` fonksiyonu ile serbest bırakabiliriz. Eğer bu işlemi yapmazsak proses sonlandığında zaten
-eşlenmiş alanlar otomatik olarak unmap edilecektir. Örneğin:
+| **3.** Tıpkı POSIX paylaşılan bellek alanlarında olduğu gibi işimiz bittikten sonra yapılan eşleme işlemini
+  ``munmap`` fonksiyonu ile serbest bırakabiliriz. Eğer bu işlemi yapmazsak proses sonlandığında zaten
+  eşlenmiş alanlar otomatik olarak serbest bırakılacaktır. Örneğin:
 
 .. code-block:: c
 
     if (munmap(maddr, finfo.st_size) == -1)
         exit_sys("munmap");
 
-4) Dosya Betimleyicisinin Kapatılması: close
---------------------------------------------
-
-Nihayet dosya betimleyicisi ``close`` fonksiyonuyla kapatılabilir. Yukarıda da belirttiğimiz gibi dosyayı
-aslında eşleme işlemi yapıldıktan hemen sonra da kapatabiliriz:
+| **.4.** Nihayet dosya betimleyicisi ``close`` fonksiyonuyla kapatılabilir. Yukarıda da belirttiğimiz gibi dosyayı
+  aslında eşleme işlemi yapıldıktan hemen sonra da kapatabiliriz:
 
 .. code-block:: c
 
     close(fd);
-
-Bellek Eşlemli Dosya Örneği
----------------------------
 
 Aşağıdaki örnekte komut satırından alınan dosya bellek eşlemli biçimde açılmış ve dosyanın içindekiler ekrana
 (``stdout`` dosyasına) yazdırılmıştır. Aynı zamanda dosyanın başındaki ilk 6 karakter değiştirilmiştir.
@@ -247,30 +208,30 @@ Programı çalıştırırken dosyanın başındaki ilk 6 karakterin bozulacağı
         exit(EXIT_FAILURE);
     }
 
-Bellek Eşlemli Dosyaların Açılması ve Kullanılmasındaki Ayrıntılar
-==================================================================
+Bellek Eşlemli Dosya İşlemlerine İlişkin Ayrıntılar
+===================================================
 
 Şimdi bellek eşlemli dosyaları (memory-mapped files) açarken ve kullanırken süreçteki bazı ayrıntılar
 üzerinde duralım.
 
 - Dosyayı bizim ``mmap`` fonksiyonundaki sayfa koruma özelliklerine uygun açmamız gerekir. Örneğin biz
-  dosyayı ``O_RDONLY`` modunda açıp buna ilişkin sayfaları ``mmap`` fonksiyonunda ``PROT_READ|PROT_WRITE``
-  olarak belirlersek ``mmap`` başarısız olur ve ``errno`` ``EACCES`` değeri ile set edilir. Eğer biz dosyayı
-  ``O_RDWR`` modunda açtığımız halde ``mmap`` fonksiyonunda yalnızca ``PROT_READ`` kullanırsak bu durumda
+  dosyayı ``O_RDONLY`` bayrağıyla açıp buna ilişkin sayfaları ``mmap`` fonksiyonunda ``PROT_READ|PROT_WRITE``
+  bayraklarıyla eşlersek ``mmap`` başarısız olur ve ``errno`` değişkeni ``EACCES`` değeri ile set edilir. Eğer biz dosyayı
+  ``O_RDWR`` bayrağıyla açtığımız halde ``mmap`` fonksiyonunda yalnızca ``PROT_READ`` kullanırsak bu durumda
   dosyaya yazma hakkımız olsa da sayfa özellikleri *read only* olduğu için o bellek bölgesine yazma
-  yapılırken program ``SIGSEGV`` sinyali ile sonlandırılacaktır.
+  yapılırken program ``SIGSEGV`` sinyali ile sonlandırılır.
 
-- Bellek eşlemli dosyaların ``O_WRONLY`` modunda açılması probleme yol açabilmektedir. Çünkü böyle açılmış
+- Bellek eşlemli dosyaların ``O_WRONLY`` bayrağıyla açılması probleme yol açabilmektedir. Çünkü böyle açılmış
   olan bir dosyanın ``mmap`` fonksiyonunda ``PROT_WRITE`` olarak eşlenmesi gerekir. Halbuki Intel gibi
-  bazı işlemcilerde ``PROT_WRITE`` zaten aynı zamanda okuma izni anlamına da gelmektedir. Yani örneğin
+  bazı işlemcilerde ``PROT_WRITE`` zaten aynı zamanda okuma izni anlamına da gelmektedir. Örneğin
   Intel'de ``PROT_READ`` diye bir sayfa özelliği yoktur. Intel'de ``PROT_WRITE`` aslında
   ``PROT_READ|PROT_WRITE`` ile aynı anlamına gelmektedir. Dolayısıyla biz dosyayı ``O_WRONLY`` modunda açıp
   ``mmap`` fonksiyonunda ``PROT_WRITE`` özelliğini belirtirsek bu ``PROT_WRITE`` aynı zamanda okuma izni
-  anlamına da geldiği için ``mmap`` başarısız olacak ve ``errno`` ``EACCES`` değeri ile set edilecektir.
+  anlamına da geldiği için ``mmap`` başarısız olacak ve ``errno`` değişkeni ``EACCES`` değeri ile set edilecektir.
   POSIX standartlarında da bellek eşlemli dosyaların (aynı durum ``shm_open`` için de geçerli) açılırken
-  *read* özelliğinin olması gerektiği belirtilmiştir. Yani POSIX standartları da *bellek eşlemli dosyaların
-  O_WRONLY modda açılamayacağını açılırsa mmap fonksiyonunun başarısız olacağını ve errno değerinin EACCES
-  olarak set edileceğini* belirtmektedir.
+  *read* özelliğinin olması gerektiği belirtilmiştir. Yani POSIX standartları da "bellek eşlemli dosyaların
+  ``O_WRONLY`` bayrağıyla açılamayacağını açılırsa ``mmap`` fonksiyonunun başarısız olacağını ve ``errno`` değişkeninin 
+  EACCES değeri ile set edileceğini" belirtmektedir.
 
 - Bir dosyanın uzunluğu 0 ise biz ``mmap`` fonksiyonunda ``length`` parametresini 0 yapamayız. Fonksiyon
   doğrudan başarısızlıkla sonlanıp ``errno`` değeri ``EINVAL`` olarak set edilmektedir. Yani 0 uzunluklu
@@ -281,48 +242,34 @@ Bellek Eşlemli Dosyaların Açılması ve Kullanılmasındaki Ayrıntılar
   zaten ancak sayfa katlarından itibaren eşleyebilmekteyiz. Bu durumda Linux'ta zaten eşlemeden elde
   edilen adresler sayfa katlarına ilişkindir.
 
-- Biz normal bir dosyayı büyütmek için dosya göstericisini EOF durumuna çekip yazma yapıyorduk. Ya da benzer
-  işlemi ``truncate`` ve ``ftruncate`` fonksiyonlarıyla da dosyayı büyütebiliyorduk. Halbuki bellek eşlemli
+- Biz normal bir dosyayı büyütmek için dosya göstericisini EOF durumuna çekip dosyaya yazma yapıyorduk. Ya da benzer
+  dosyayı ``truncate`` ve ``ftruncate`` fonksiyonlarıyla da dosyayı büyütebiliyorduk. Halbuki bellek eşlemli
   olarak açılmış olan dosyalar bellek üzerinde hiçbir biçimde büyütülememektedir.
 
 - Biz bir dosyayı ``mmap`` fonksiyonu ile dosya uzunluğundan daha fazla uzunlukta eşleyebiliriz. Örneğin
-  dosya 10000 byte uzunlukta olduğu halde biz dosyayı 20000 byte olarak eşleyebiliriz. Bu durumda
+  dosya ``10000`` byte uzunlukta olduğu halde biz dosyayı ``20000`` byte olarak eşleyebiliriz. Bu durumda
   ``mmap`` fonksiyonu başarısız olmaz. Dosyanın bellekteki son sayfasına erişimde de bir sorun oluşmaz.
-  Örneğin sayfaların 4K = 4096 byte büyüklüğünde olduğunu varsayalım (tipik değer). Bu dosya için fiziksel
-  bellekte 3 sayfa tahsis edilecektir:
+  Örneğin sayfaların ``4K = 4096`` byte büyüklüğünde olduğunu varsayalım (tipik değer). Bu dosya için fiziksel
+  bellekte ``3`` sayfa tahsis edilecektir:
 
-  .. code-block:: text
+  .. figure:: _static/file-page-layout.png
+     :align: center
+     :width: 45%
 
-                   ┌──────────────────┐
-                   │                  │
-                   │     Sayfa 0      │  4096 byte
-                   │                  │
-                   ├──────────────────┤
-      10000 byte   │                  │
-      (dosya       │     Sayfa 1      │  4096 byte
-      uzunluğu)    │                  │
-                   ├──────────────────┤
-                   │     Sayfa 2      │  1808 byte (dosya verisi)
-                   ├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┤
-                   │╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱│
-                   │╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱│  2288 byte (boş)
-                   │╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱│
-                   └──────────────────┘
-
-  Görüldüğü gibi dosyanın son kısmındaki sayfada 2288 byte kullanılmayan bir alan bulunmaktadır. İşte bu
+  Görüldüğü gibi dosyanın son kısmındaki sayfada ``2288`` byte kullanılmayan bir alan bulunmaktadır. İşte bu
   alana erişimde bir sakınca yoktur. Ancak bu alana yapılan yazmalar dosyaya yansıtılmayacaktır. Biz
-  örneğimizde bu dosyanın 20000 byte olarak eşlendiğini varsaydık. Ancak işletim sistemi ``3 * 4096``'nın
+  örneğimizde bu dosyanın ``20000`` byte olarak eşlendiğini varsaydık. Ancak işletim sistemi ``3 * 4096``'nın
   dışında gerçek anlamda bir sanal bellek tahsisatı ya da fizik bellek tahsisatı yapmamaktadır. Örneğimizde
-  ``3 * 4096``'dan itibaren 20000 byte'a kadar erişimler ``SIGBUS`` sinyalinin oluşmasına yol açacaktır.
+  ``3 * 4096``'dan itibaren ``20000`` byte'a kadar erişimler ``SIGBUS`` sinyalinin oluşmasına yol açacaktır.
   ``SIGBUS`` sinyali prosesin sonlandırılmasına neden olmaktadır. Yani bu durumda erişimi yapan program
   çökmektedir.
 
-Sayfa Önbelleği ve Unified Buffer Cache
-=======================================
+Sayfa Önbelleği ve Unified Buffer Cache Tasarımı
+================================================
 
 Bellek eşlemli dosyaların çalışma mekanizmasının iyi anlaşılması için ``read`` ve ``write`` işlemlerinin nasıl
-yapıldığı hakkında bazı ayrıntıların bilinmesi gerekir. Biz aslında kursumuzun dosya işlemlerini ele
-aldığımız bölümde bu ayrıntılardan bahsetmiştik. Burada yeniden işletim sisteminin dosyalar için oluşturduğu
+yapıldığı hakkında bazı ayrıntıların bilinmesi gerekir. Biz aslında kitabımızın dosya işlemlerini ele
+aldığımız bölümünde bu ayrıntılardan bahsetmiştik. Burada yeniden işletim sisteminin dosyalar için oluşturduğu
 önbellek mekanizmasından bahsetmek istiyoruz.
 
 Biz ``write`` POSIX fonksiyonuyla dosyaya bir yazma yaptığımızda ``write`` fonksiyonu genellikle doğrudan bu
@@ -337,7 +284,9 @@ periyotlarla diske flush edilmektedir. Yani biz dosyaya ``write`` fonksiyonu ile
 yazılanlar önce çekirdek içerisindeki sayfa önbelleğine yazılmakta ve işletim sisteminin bağımsız çalışan
 başka bir akışı tarafından çok bekletilmeden diske flush edilmektedir. Sayfa önbelleği dosya okumalarında da
 benzer biçimde kullanılmaktadır. Bu önbellek mekanizması sayesinde gereksiz disk erişimleri elimine edilmekte
-ve bunun sonucu olarak önemli bir performans kazancı sağlanmaktadır.
+ve bunun sonucu olarak önemli bir performans kazancı sağlanmaktadır. Linux sistemlerinde sayfa önbelleği dosya
+temelinde oluşturulmaktadır. Bir dosya ilk kez açıldığında çekirdek onun için bir sayfa önbelleği oluşturmakta, 
+sonra dosyayı her açan proses aynı sayfa önbelleğini kullanmaktadır.
 
 POSIX standartlarına göre ``read`` ve ``write`` fonksiyonu geri döndüğünde artık işlem tamamlanmıştır.
 ``write`` fonksiyonu geri döndüğünde sistem genelinde aynı dosyanın aynı kısmından ``read`` yapan prosesler bu
